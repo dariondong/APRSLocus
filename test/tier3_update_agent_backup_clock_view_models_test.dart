@@ -292,6 +292,12 @@ class _FakeBackupRepository implements BackupRepository {
   Future<void> flushForBackup() async => flushCalls++;
 
   @override
+  Set<String> dbBackupKeys() => const {};
+
+  @override
+  Future<Map<String, Object?>> dbBackupEntries() async => const {};
+
+  @override
   Future<void> reloadFromPrefs() async => reloadCalls++;
 }
 

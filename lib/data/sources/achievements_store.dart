@@ -121,6 +121,11 @@ class AchievementCenter {
   final Set<String> _unlocked = {};
   final Map<String, int> _counts = {};
   final Set<String> _firstFixHolders = {};
+  Timer? _saveTimer;
+  Future<void>? _flushing;
+  bool _countsDirty = false;
+  bool _unlockedDirty = false;
+  Duration saveDelay = const Duration(seconds: 15);
   int _loaded = 0;
   int _ffLoaded = 0;
 
@@ -209,23 +214,29 @@ class AchievementCenter {
 
   int countOf(String key) => _counts[key] ?? 0;
 
-  Future<void> bump(String key) async {
+  Future<void> bump(String key, {int by = 1}) async {
     final th = kAchieveThreshold[key];
-    if (th == null) return;
-    final c = (_counts[key] ?? 0) + 1;
+    if (by <= 0 || th == null || _unlocked.contains(key)) return;
+    final c = (_counts[key] ?? 0) + by;
     _counts[key] = c;
-    if (!_unlocked.contains(key) && c >= th) {
+    _countsDirty = true;
+    if (c >= th) {
       _unlocked.add(key);
+      _unlockedDirty = true;
+      version.value++;
+      await flush();
+      return;
     }
-    await _save();
+    _scheduleSave();
   }
 
   Future<void> unlock(String key) async {
     if (_unlocked.contains(key)) return;
     if (!all.any((a) => a.key == key)) return;
     _unlocked.add(key);
+    _unlockedDirty = true;
     version.value++;
-    await _save();
+    await flush();
   }
 
   Future<void> reach(String key, int current) async {
@@ -233,25 +244,66 @@ class AchievementCenter {
     if (th == null) return;
     if (current >= th && !_unlocked.contains(key)) {
       _unlocked.add(key);
+      _unlockedDirty = true;
       version.value++;
-      await _save();
+      await flush();
     }
   }
 
-  Future<void> _save() async {
+  void _scheduleSave() {
+    _saveTimer ??= Timer(saveDelay, () {
+      _saveTimer = null;
+      unawaited(flush());
+    });
+  }
+
+  Future<void> flush() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final pending = _flushing;
+    if (pending != null) return pending;
+    if (!_unlockedDirty && !_countsDirty) return Future<void>.value();
+    final future = _flushLoop();
+    _flushing = future;
+    return future.whenComplete(() {
+      if (identical(_flushing, future)) _flushing = null;
+    });
+  }
+
+  Future<void> _flushLoop() async {
+    var writeUnlocked = false;
+    var writeCounts = false;
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString('achievements', jsonEncode(_unlocked.toList()));
-      await p.setString('achCounts', jsonEncode(_counts));
-    } catch (_) {}
-    version.value++;
+      while (_unlockedDirty || _countsDirty) {
+        writeUnlocked = _unlockedDirty;
+        writeCounts = _countsDirty;
+        _unlockedDirty = false;
+        _countsDirty = false;
+        if (writeUnlocked) {
+          await p.setString('achievements', jsonEncode(_unlocked.toList()));
+          writeUnlocked = false;
+        }
+        if (writeCounts) {
+          await p.setString('achCounts', jsonEncode(_counts));
+          writeCounts = false;
+        }
+      }
+    } catch (_) {
+      if (writeUnlocked) _unlockedDirty = true;
+      if (writeCounts) _countsDirty = true;
+    }
   }
 
   bool get allUnlocked => AchievementCenter.all.every((a) => isUnlocked(a.key));
 
   void resetToDefaults() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
     _unlocked.clear();
     _counts.clear();
+    _unlockedDirty = false;
+    _countsDirty = false;
     version.value++;
   }
 }

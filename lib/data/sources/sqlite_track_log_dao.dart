@@ -104,6 +104,10 @@ class SqliteTrackLogDao implements TrackLogDao {
     return openDatabase(
       path,
       version: 1,
+      onConfigure: (db) async {
+        await db.rawQuery('PRAGMA journal_mode = WAL');
+        await db.rawQuery('PRAGMA synchronous = NORMAL');
+      },
       onCreate: (db, _) async {
         await db.execute('''
 CREATE TABLE track_points(

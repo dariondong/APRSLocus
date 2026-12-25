@@ -57,8 +57,8 @@ class StationEventSinkAdapter implements StationEventSink {
   void noteSubscriptions(Packet packet) => onSubscriptionsNoted(packet);
 
   @override
-  void bumpAchievement(String key) {
-    AchievementCenter.instance.bump(key);
+  void bumpAchievement(String key, {int by = 1}) {
+    AchievementCenter.instance.bump(key, by: by);
   }
 
   @override

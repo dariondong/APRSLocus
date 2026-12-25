@@ -72,7 +72,7 @@ class _Events implements StationEventSink {
   @override
   void noteSubscriptions(Packet packet) {}
   @override
-  void bumpAchievement(String key) {}
+  void bumpAchievement(String key, {int by = 1}) {}
   @override
   void onStationAchievement(int count) {}
   @override

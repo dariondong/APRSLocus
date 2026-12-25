@@ -200,6 +200,64 @@ void main() {
     );
   });
 
+  test('spatial grid matches priority ordering across large dataset', () {
+    final now = DateTime(2026, 12, 22, 12);
+    final stations = <Station>[
+      for (var i = 0; i < 2000; i++)
+        _station(
+          'W$i',
+          -60.0 + (i % 120) * 1.0,
+          -170.0 + ((i * 13) % 340) * 1.0,
+          lastHeard: now.subtract(Duration(minutes: i)),
+        ),
+      for (var i = 0; i < 12; i++)
+        _station(
+          'NEAR$i',
+          MapTransform.baseLat + i * 0.002,
+          MapTransform.baseLng + i * 0.002,
+          lastHeard: now.subtract(Duration(hours: 4 + i)),
+          favorite: i == 10,
+        ),
+      _station(
+        'PICKED',
+        MapTransform.baseLat - 0.002,
+        MapTransform.baseLng - 0.002,
+        lastHeard: now.subtract(const Duration(days: 2)),
+      ),
+    ];
+    final index = StationMarkerIndex()..sync(stations, MapType.gaode);
+    final transform = MapTransform(
+      viewport: MapViewport(zoom: 11, pan: Offset.zero),
+      mapType: MapType.gaode,
+      size: const Size(1280, 720),
+    );
+    final placed = index.queryViewport(
+      transform,
+      selectedCall: 'PICKED',
+      limit: 5,
+    );
+    expect(placed.length, 5);
+    expect(placed.first.station.call, 'NEAR10');
+    expect(placed.last.station.call, 'PICKED');
+    expect(
+      placed.map((p) => p.station.call).toSet(),
+      {'NEAR10', 'NEAR0', 'NEAR1', 'NEAR2', 'PICKED'},
+    );
+
+    final rebuilt = List<Station>.of(stations);
+    index.sync(rebuilt, MapType.gaode);
+    expect(index.needsSync(rebuilt, MapType.gaode), isFalse);
+    final after = index.queryViewport(
+      transform,
+      selectedCall: 'PICKED',
+      limit: 5,
+    );
+    expect(
+      after.map((p) => p.station.call).toList(),
+      placed.map((p) => p.station.call).toList(),
+    );
+  });
+
   test('shouldShowVectorHeatmap tracks vector camera zoom', () {
     expect(
       shouldShowVectorHeatmap(

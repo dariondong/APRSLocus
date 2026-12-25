@@ -61,9 +61,9 @@ class _LiteShellViewState extends State<_LiteShellView> {
     _cachedPage = IndexedStack(
       index: _tab,
       children: [
-        StationsPage(),
+        StationsPage(isActive: _tab == 0),
         MessagesPage(isActive: _tab == 1),
-        PacketsPage(),
+        PacketsPage(isActive: _tab == 2),
         SettingsPage(isActive: _tab == 3),
       ],
     );

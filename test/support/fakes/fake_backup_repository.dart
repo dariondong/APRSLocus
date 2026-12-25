@@ -28,6 +28,12 @@ class FakeBackupRepository implements BackupRepository {
   }
 
   @override
+  Set<String> dbBackupKeys() => const {};
+
+  @override
+  Future<Map<String, Object?>> dbBackupEntries() async => const {};
+
+  @override
   Future<void> reloadFromPrefs() async {
     reloadCalls++;
     final callback = onReload;

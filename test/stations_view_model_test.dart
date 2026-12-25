@@ -374,6 +374,31 @@ void main() {
     );
   });
 
+  test('setActive(false) defers updates until reactivated', () {
+    final h = _Harness();
+    addTearDown(h.dispose);
+
+    var notifications = 0;
+    h.vm.addListener(() => notifications++);
+
+    h.vm.setActive(false);
+    h.stats.online = 42;
+    h.stats.stationsVersion = 9;
+    h.stats.notifyListeners();
+    expect(notifications, 0);
+    expect(h.vm.state.online, 0);
+
+    h.vm.setActive(true, notify: false);
+    expect(notifications, 0);
+    expect(h.vm.state.online, 42);
+    expect(h.vm.state.stationsVersion, 9);
+
+    h.stats.online = 43;
+    h.stats.notifyListeners();
+    expect(notifications, 1);
+    expect(h.vm.state.online, 43);
+  });
+
   test('dispose stops repository and stream updates', () async {
     final h = _Harness();
     addTearDown(() {

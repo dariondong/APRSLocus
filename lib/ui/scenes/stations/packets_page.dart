@@ -21,8 +21,13 @@ import '../map/station_detail.dart';
 import 'packets_view_model.dart';
 
 class PacketsPage extends StatelessWidget {
-  const PacketsPage({super.key, this.viewModel});
+  const PacketsPage({
+    super.key,
+    this.isActive = true,
+    this.viewModel,
+  });
 
+  final bool isActive;
   final PacketsViewModel? viewModel;
 
   @override
@@ -31,7 +36,7 @@ class PacketsPage extends StatelessWidget {
     if (vm != null) {
       return ChangeNotifierProvider<PacketsViewModel>.value(
         value: vm,
-        child: const _PacketsView(),
+        child: _PacketsView(isActive: isActive),
       );
     }
     return ChangeNotifierProvider<PacketsViewModel>(
@@ -42,13 +47,15 @@ class PacketsPage extends StatelessWidget {
         tnc: ctx.read<TncDeviceRepository>(),
         packetTx: ctx.read<PacketTxRepository>(),
       ),
-      child: const _PacketsView(),
+      child: _PacketsView(isActive: isActive),
     );
   }
 }
 
 class _PacketsView extends StatefulWidget {
-  const _PacketsView();
+  const _PacketsView({required this.isActive});
+
+  final bool isActive;
 
   @override
   State<_PacketsView> createState() => _PacketsViewState();
@@ -214,7 +221,12 @@ class _PacketsViewState extends State<_PacketsView> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isActive) {
+      context.read<PacketsViewModel>().setActive(false);
+      return const SizedBox.shrink();
+    }
     final vm = context.watch<PacketsViewModel>();
+    vm.setActive(true, notify: false);
     final st = vm.state;
     final list = _list(st);
     return Padding(

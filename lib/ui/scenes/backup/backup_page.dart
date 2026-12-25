@@ -29,22 +29,29 @@ class BackupPage extends StatelessWidget {
   const BackupPage({super.key, this.viewModel});
 
   static Future<Map<BackupCategory, int>> _readCounts(
+    BackupRepository repo,
     Set<BackupCategory> categories,
   ) async {
     final p = await SharedPreferences.getInstance();
-    return backupCounts(snapshotFromPrefs(p), categories);
+    final snap = snapshotFromPrefs(p);
+    for (final k in repo.dbBackupKeys()) {
+      snap.putIfAbsent(k, () => '');
+    }
+    return backupCounts(snap, categories);
   }
 
   static Future<int> _readTrackDays() async =>
       (await backup_io.loadTrackDays()).length;
 
   static Future<String> _buildJson(
+    BackupRepository repo,
     Set<BackupCategory> categories, {
     required bool withThemeImages,
     required bool includeTrackDays,
   }) async {
     final p = await SharedPreferences.getInstance();
     final snap = snapshotFromPrefs(p);
+    snap.addAll(await repo.dbBackupEntries());
     if (withThemeImages && categories.contains(BackupCategory.theme)) {
       final raw = snap[ThemeController.kPrefsKey];
       if (raw is String && raw.isNotEmpty) {
@@ -118,18 +125,31 @@ class BackupPage extends StatelessWidget {
       );
     }
     return ChangeNotifierProvider<BackupViewModel>(
-      create: (ctx) => BackupViewModel(
-        repo: ctx.read<BackupRepository>(),
-        sync: ctx.read<CloudSyncRepository>(),
-        readCounts: _readCounts,
-        readTrackDays: _readTrackDays,
-        buildJson: _buildJson,
-        saveFile: (json) =>
-            backup_io.saveBackupFile(backupFileName(DateTime.now()), json),
-        pickFile: _pickFile,
-        parseBackup: parseBackupJsonAsync,
-        applySelectedBackup: _applyBackup,
-      ),
+      create: (ctx) {
+        final repo = ctx.read<BackupRepository>();
+        return BackupViewModel(
+          repo: repo,
+          sync: ctx.read<CloudSyncRepository>(),
+          readCounts: (categories) => _readCounts(repo, categories),
+          readTrackDays: _readTrackDays,
+          buildJson: (
+            categories, {
+            required withThemeImages,
+            required includeTrackDays,
+          }) =>
+              _buildJson(
+                repo,
+                categories,
+                withThemeImages: withThemeImages,
+                includeTrackDays: includeTrackDays,
+              ),
+          saveFile: (json) =>
+              backup_io.saveBackupFile(backupFileName(DateTime.now()), json),
+          pickFile: _pickFile,
+          parseBackup: parseBackupJsonAsync,
+          applySelectedBackup: _applyBackup,
+        );
+      },
       child: const _BackupView(),
     );
   }

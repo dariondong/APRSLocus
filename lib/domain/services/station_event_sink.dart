@@ -14,7 +14,7 @@ abstract class StationEventSink {
 
   void noteSubscriptions(Packet packet);
 
-  void bumpAchievement(String key);
+  void bumpAchievement(String key, {int by = 1});
 
   void onStationAchievement(int count);
 

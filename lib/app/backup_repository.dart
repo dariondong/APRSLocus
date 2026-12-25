@@ -24,5 +24,12 @@ class AppBackupRepository implements BackupRepository {
   Future<void> flushForBackup() => _state.wiring.flushForBackup();
 
   @override
+  Set<String> dbBackupKeys() => _state.wiring.dbBackupKeys();
+
+  @override
+  Future<Map<String, Object?>> dbBackupEntries() =>
+      _state.wiring.dbBackupEntries();
+
+  @override
   Future<void> reloadFromPrefs() => _state.wiring.reloadFromPrefs();
 }

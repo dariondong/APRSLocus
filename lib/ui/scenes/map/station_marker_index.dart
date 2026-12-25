@@ -52,11 +52,37 @@ List<Station> capVisibleStations(
 }
 
 class StationMarkerIndex {
+  static const int _gridCells = 256;
+  static const int _maxGridScanCells = 256;
+
   List<Station>? _source;
   MapType? _mapType;
   List<ProjectedStation> _ordered = const [];
+  final Map<String, ProjectedStation> _byCall = {};
+  final Map<String, int> _orderedIdxByCall = {};
+  final Map<int, List<int>> _cells = {};
 
   bool get hasData => _source != null;
+
+  static int _cellKey(int gx, int gy) =>
+      ((gx & 0x3FFFFFF) << 26) | (gy & 0x3FFFFFF);
+
+  void _rebuildSpatialIndex() {
+    _byCall.clear();
+    _orderedIdxByCall.clear();
+    _cells.clear();
+    final wrap = _mapType != null && !isBaiduMapType(_mapType!);
+    for (var i = 0; i < _ordered.length; i++) {
+      final ps = _ordered[i];
+      _byCall[ps.station.call] = ps;
+      _orderedIdxByCall.putIfAbsent(ps.station.call, () => i);
+      if (!ps.wx0.isFinite || !ps.wy0.isFinite) continue;
+      final gx = ps.wx0.floor();
+      final wx = wrap ? ((gx % _gridCells) + _gridCells) % _gridCells : gx;
+      final key = _cellKey(wx, ps.wy0.floor());
+      (_cells[key] ??= <int>[]).add(i);
+    }
+  }
 
   bool needsSync(List<Station> stations, MapType mapType) {
     if (!identical(stations, _source) || mapType != _mapType) return true;
@@ -76,6 +102,7 @@ class StationMarkerIndex {
     final isGcj = isGcjMapType(mapType);
     final proj = projectionFor(mapType);
     if (identical(stations, _source) && mapType == _mapType) {
+      var movedAny = false;
       var orderChanged = false;
       for (var i = 0; i < _ordered.length; i++) {
         final ps = _ordered[i];
@@ -86,6 +113,7 @@ class StationMarkerIndex {
         if (!moved && !metaChanged) continue;
         if (metaChanged) orderChanged = true;
         if (moved) {
+          movedAny = true;
           _ordered[i] = _project(s, isGcj, proj);
         } else {
           _ordered[i] = ProjectedStation(
@@ -102,14 +130,45 @@ class StationMarkerIndex {
       if (orderChanged) {
         _ordered.sort(_compareProjected);
       }
+      if (movedAny || orderChanged) {
+        _rebuildSpatialIndex();
+      }
       return;
+    }
+    if (mapType != _mapType) {
+      _byCall.clear();
     }
     _source = stations;
     _mapType = mapType;
-    final projected = [
-      for (final s in stations) _project(s, isGcj, proj),
-    ]..sort(_compareProjected);
+    final projected = <ProjectedStation>[];
+    for (final s in stations) {
+      final prev = _byCall[s.call];
+      if (prev != null && prev.lat == s.lat && prev.lng == s.lng) {
+        final heardMs = s.lastHeard.millisecondsSinceEpoch;
+        if (identical(prev.station, s) &&
+            prev.lastHeardMs == heardMs &&
+            prev.favorite == s.favorite) {
+          projected.add(prev);
+        } else {
+          projected.add(
+            ProjectedStation(
+              s,
+              prev.wx0,
+              prev.wy0,
+              lastHeardMs: heardMs,
+              favorite: s.favorite,
+              lat: s.lat,
+              lng: s.lng,
+            ),
+          );
+        }
+      } else {
+        projected.add(_project(s, isGcj, proj));
+      }
+    }
+    projected.sort(_compareProjected);
     _ordered = projected;
+    _rebuildSpatialIndex();
   }
 
   static int _compareProjected(ProjectedStation a, ProjectedStation b) {
@@ -151,42 +210,107 @@ class StationMarkerIndex {
     final selectedCopies = <PlacedStation>[];
     var count = 0;
 
-    for (final ps in _ordered) {
-      final s = ps.station;
-      final isSel = selectedCall != null && s.call == selectedCall;
-      if (!isSel && count >= limit) {
-        if (selectedCall == null || selectedCopies.isNotEmpty) break;
-        continue;
-      }
-      final y = ps.wy0 * scale + originY;
-      if (y < -margin || y > height + margin) continue;
-      final x0 = ps.wx0 * scale + originX;
-      final int k0;
-      final int k1;
-      if (worldW > 0) {
-        final r = worldCopyRange(x0, -margin, width + margin, worldW);
-        k0 = r.$1;
-        k1 = r.$2;
-        if (k0 > k1) continue;
-      } else {
-        if (x0 < -margin || x0 > width + margin) continue;
-        k0 = 0;
-        k1 = 0;
-      }
-      if (isSel) {
-        for (var k = k0; k <= k1; k++) {
-          selectedCopies.add(PlacedStation(s, Offset(x0 + k * worldW, y), k));
+    final minX = (-margin - originX) / scale;
+    final maxX = (width + margin - originX) / scale;
+    final minY = (-margin - originY) / scale;
+    final maxY = (height + margin - originY) / scale;
+    final finiteBounds =
+        minX.isFinite && maxX.isFinite && minY.isFinite && maxY.isFinite;
+    final gx0 = finiteBounds ? minX.floor() : 0;
+    final gx1 = finiteBounds ? maxX.floor() : 0;
+    final gy0 = finiteBounds ? minY.floor() : 0;
+    final gy1 = finiteBounds ? maxY.floor() : 0;
+    final gxEnd =
+        worldW > 0 && gx1 - gx0 >= _gridCells ? gx0 + _gridCells - 1 : gx1;
+    final xSpan = gxEnd - gx0 + 1;
+    final ySpan = gy1 - gy0 + 1;
+
+    if (finiteBounds && xSpan > 0 && ySpan > 0 && xSpan * ySpan <= _maxGridScanCells) {
+      final selectedIdx =
+          selectedCall == null ? -1 : (_orderedIdxByCall[selectedCall] ?? -1);
+      final candidates = <int>[];
+      for (var gx = gx0; gx <= gxEnd; gx++) {
+        final wx = worldW > 0
+            ? ((gx % _gridCells) + _gridCells) % _gridCells
+            : gx;
+        for (var gy = gy0; gy <= gy1; gy++) {
+          final bucket = _cells[_cellKey(wx, gy)];
+          if (bucket == null) continue;
+          for (final idx in bucket) {
+            if (idx != selectedIdx) candidates.add(idx);
+          }
         }
-        continue;
       }
-      for (var k = k0; k <= k1; k++) {
-        out.add(PlacedStation(s, Offset(x0 + k * worldW, y), k));
+      candidates.sort();
+      for (final idx in candidates) {
+        if (count >= limit) break;
+        if (_placeProjected(
+          _ordered[idx],
+          scale,
+          originX,
+          originY,
+          width,
+          height,
+          worldW,
+          margin,
+          out,
+        )) {
+          count++;
+        }
       }
-      count++;
+      if (selectedIdx >= 0) {
+        _placeProjected(
+          _ordered[selectedIdx],
+          scale,
+          originX,
+          originY,
+          width,
+          height,
+          worldW,
+          margin,
+          selectedCopies,
+        );
+      }
+    } else {
+      for (final ps in _ordered) {
+        final s = ps.station;
+        final isSel = selectedCall != null && s.call == selectedCall;
+        if (!isSel && count >= limit) {
+          if (selectedCall == null || selectedCopies.isNotEmpty) break;
+          continue;
+        }
+        if (isSel) {
+          _placeProjected(
+            ps,
+            scale,
+            originX,
+            originY,
+            width,
+            height,
+            worldW,
+            margin,
+            selectedCopies,
+          );
+          continue;
+        }
+        if (_placeProjected(
+          ps,
+          scale,
+          originX,
+          originY,
+          width,
+          height,
+          worldW,
+          margin,
+          out,
+        )) {
+          count++;
+        }
+      }
     }
 
     if (selectedCopies.isNotEmpty) {
-      if (count >= limit) {
+      if (count >= limit && out.isNotEmpty) {
         final lastCall = out.last.station.call;
         while (out.isNotEmpty && out.last.station.call == lastCall) {
           out.removeLast();
@@ -195,5 +319,38 @@ class StationMarkerIndex {
       out.addAll(selectedCopies);
     }
     return out;
+  }
+
+  static bool _placeProjected(
+    ProjectedStation ps,
+    double scale,
+    double originX,
+    double originY,
+    double width,
+    double height,
+    double worldW,
+    double margin,
+    List<PlacedStation> target,
+  ) {
+    final y = ps.wy0 * scale + originY;
+    if (y < -margin || y > height + margin) return false;
+    final x0 = ps.wx0 * scale + originX;
+    final int k0;
+    final int k1;
+    if (worldW > 0) {
+      final r = worldCopyRange(x0, -margin, width + margin, worldW);
+      k0 = r.$1;
+      k1 = r.$2;
+      if (k0 > k1) return false;
+    } else {
+      if (x0 < -margin || x0 > width + margin) return false;
+      k0 = 0;
+      k1 = 0;
+    }
+    final s = ps.station;
+    for (var k = k0; k <= k1; k++) {
+      target.add(PlacedStation(s, Offset(x0 + k * worldW, y), k));
+    }
+    return true;
   }
 }

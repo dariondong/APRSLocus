@@ -266,6 +266,47 @@ void main() {
     expect(vm.stationFor('N0CALL'), isNull);
   });
 
+  test('setActive(false) defers updates until reactivated', () {
+    final stats = FakeStationStatsRepository();
+    final aprsIs = FakeAprsIsRepository();
+    final k10Tx = FakeK10TxRepository();
+    final tnc = FakeTncDeviceRepository();
+    final packetTx = FakePacketTxRepository();
+    final vm = PacketsViewModel(
+      stats: stats,
+      aprsIs: aprsIs,
+      k10Tx: k10Tx,
+      tnc: tnc,
+      packetTx: packetTx,
+    );
+    addTearDown(() {
+      vm.dispose();
+      stats.dispose();
+      aprsIs.dispose();
+      k10Tx.dispose();
+      tnc.dispose();
+      packetTx.dispose();
+    });
+
+    var notifications = 0;
+    vm.addListener(() => notifications++);
+
+    vm.setActive(false);
+    stats.packetsRx = 15;
+    stats.notifyListeners();
+    expect(notifications, 0);
+    expect(vm.state.packetsRx, 0);
+
+    vm.setActive(true, notify: false);
+    expect(notifications, 0);
+    expect(vm.state.packetsRx, 15);
+
+    stats.packetsRx = 16;
+    stats.notifyListeners();
+    expect(notifications, 1);
+    expect(vm.state.packetsRx, 16);
+  });
+
   test('dispose removes listeners and ignores later updates', () {
     final stats = FakeStationStatsRepository();
     final aprsIs = FakeAprsIsRepository();

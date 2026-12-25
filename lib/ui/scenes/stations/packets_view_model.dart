@@ -90,9 +90,24 @@ class PacketsViewModel extends ViewModel<PacketsState> {
   final PacketTxRepository _packetTx;
   late final Set<Listenable> _sources;
   bool _disposed = false;
+  bool _active = true;
+  bool _dirty = false;
 
-  void _sync() {
+  void setActive(bool active, {bool notify = true}) {
+    if (_active == active) return;
+    _active = active;
+    if (_active && _dirty) {
+      _sync(notify: notify);
+    }
+  }
+
+  void _sync({bool notify = true}) {
     if (_disposed) return;
+    if (!_active) {
+      _dirty = true;
+      return;
+    }
+    _dirty = false;
     final next = PacketsState(
       packets: List<Packet>.unmodifiable(_stats.packets),
       packetsRx: _stats.packetsRx,
@@ -105,7 +120,11 @@ class PacketsViewModel extends ViewModel<PacketsState> {
       searchHistory: List<String>.unmodifiable(_aprsIs.packetSearchHistory),
     );
     if (next == state) return;
-    state = next;
+    if (notify) {
+      state = next;
+    } else {
+      setStateSilent(next);
+    }
   }
 
   String? sendPacket(String raw) => _packetTx.sendPacket(raw);

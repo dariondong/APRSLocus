@@ -1184,6 +1184,9 @@ jobs:
       - name: Test sqlite message and group storage
         run: flutter test test/sqlite_message_dao_test.dart
 
+      - name: Test achievement batching and flush
+        run: flutter test test/achievements_store_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

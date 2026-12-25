@@ -13,6 +13,11 @@ abstract class ViewModel<S> extends ChangeNotifier {
     notifyListeners();
   }
 
+  @protected
+  void setStateSilent(S value) {
+    _state = value;
+  }
+
   final List<VoidCallback> _disposers = <VoidCallback>[];
 
   void onDispose(VoidCallback callback) {

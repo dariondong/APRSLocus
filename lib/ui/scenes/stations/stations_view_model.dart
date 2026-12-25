@@ -100,6 +100,8 @@ class StationsViewModel extends ViewModel<StationsState> {
   late final Set<Listenable> _sources;
   late final StreamSubscription<int> _versionSub;
   bool _disposed = false;
+  bool _active = true;
+  bool _dirty = false;
 
   int _cacheVersion = -1;
   String _cacheKey = '';
@@ -107,13 +109,26 @@ class StationsViewModel extends ViewModel<StationsState> {
 
   ValueListenable<int> get tick => _ticker.tick;
 
+  void setActive(bool active, {bool notify = true}) {
+    if (_active == active) return;
+    _active = active;
+    if (_active && _dirty) {
+      _sync(notify: notify);
+    }
+  }
+
   void _onVersion(int _) {
     if (_disposed) return;
     _sync();
   }
 
-  void _sync() {
+  void _sync({bool notify = true}) {
     if (_disposed) return;
+    if (!_active) {
+      _dirty = true;
+      return;
+    }
+    _dirty = false;
     final next = StationsState(
       stationsVersion: _stats.stationsVersion,
       stations: List<Station>.unmodifiable(_stats.stations),
@@ -129,7 +144,11 @@ class StationsViewModel extends ViewModel<StationsState> {
       myLng: _stats.myLng,
     );
     if (next == state) return;
-    state = next;
+    if (notify) {
+      state = next;
+    } else {
+      setStateSilent(next);
+    }
   }
 
   void setFilter(StationFilter f) {

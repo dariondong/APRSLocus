@@ -117,7 +117,7 @@ class _Events implements StationEventSink {
   @override
   void noteSubscriptions(Packet packet) {}
   @override
-  void bumpAchievement(String key) {}
+  void bumpAchievement(String key, {int by = 1}) {}
   @override
   void onStationAchievement(int count) {}
   @override
@@ -343,19 +343,33 @@ void main() {
     await c.saveStationsNow();
     expect((await storage.loadAll()).map((s) => s.call).toList(), ['BG7NEW']);
 
-    await c.saveStationsNow(forBackup: true);
-    expect(store.containsKey('stations'), isTrue);
-    final backupJson = store.getString('stations')!;
+    final backupJson = await c.encodeBackupStations();
+    expect(backupJson, isNotNull);
+    expect(store.containsKey('stations'), isFalse);
 
     c.clearStations();
     await storage.flush();
     expect(await storage.loadAll(), isEmpty);
 
-    await store.setString('stations', backupJson);
+    await store.setString('stations', backupJson!);
     await c.restoreStationsFromStore(store);
     expect(store.containsKey('stations'), isFalse);
     expect(c.stations.map((s) => s.call).toList(), ['BG7NEW']);
     expect((await storage.loadAll()).map((s) => s.call).toList(), ['BG7NEW']);
+
+    await store.setString('stations', backupJson);
+    final c2 = StationCoordinator(
+      identity: _Identity(),
+      position: _Position(),
+      events: _Events(store),
+      gate: _Gate(),
+      acn: _Acn(),
+      stationStorage: storage,
+    );
+    await c2.loadStations(store);
+    expect(store.containsKey('stations'), isFalse);
+    expect(c2.stations.map((s) => s.call).toList(), ['BG7NEW']);
+    c2.close();
 
     c.close();
     await storage.close();

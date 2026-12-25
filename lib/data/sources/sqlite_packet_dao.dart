@@ -14,11 +14,13 @@ class SqlitePacketDao implements PacketDao {
     String? path,
     this.keepDays = 30,
     this.maxRows = 50000,
+    this.flushDelay = const Duration(seconds: 3),
   }) : _pathOverride = path;
 
   final String? _pathOverride;
   final int keepDays;
   final int maxRows;
+  final Duration flushDelay;
 
   Database? _db;
   Future<void>? _opening;
@@ -105,6 +107,10 @@ class SqlitePacketDao implements PacketDao {
     return openDatabase(
       path,
       version: 1,
+      onConfigure: (db) async {
+        await db.rawQuery('PRAGMA journal_mode = WAL');
+        await db.rawQuery('PRAGMA synchronous = NORMAL');
+      },
       onCreate: (db, _) async {
         await db.execute('''
 CREATE TABLE packets(
@@ -125,7 +131,7 @@ CREATE TABLE packets(
 
   void _scheduleFlushTimer() {
     if (_db == null || _flushTimer != null) return;
-    _flushTimer = Timer(const Duration(seconds: 1), () {
+    _flushTimer = Timer(flushDelay, () {
       _flushTimer = null;
       unawaited(_flush().catchError((_) {}));
     });

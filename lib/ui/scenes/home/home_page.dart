@@ -405,9 +405,9 @@ class _HomePageViewState extends State<_HomePageView> {
                   bottomInset: bottomInset,
                 )
               : const SizedBox.shrink(),
-          padRest(StationsPage(searchQuery: _search)),
+          padRest(StationsPage(searchQuery: _search, isActive: _tab == 1)),
           padRest(MessagesPage(isActive: _tab == 2)),
-          padRest(PacketsPage()),
+          padRest(PacketsPage(isActive: _tab == 3)),
           padRest(SettingsPage(isActive: _tab == 4)),
         ],
       ),

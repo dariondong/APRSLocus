@@ -48,9 +48,14 @@ class _LabelPainterCache {
 
   TextPainter get(Station s, {required bool isSatellite}) {
     final key = Object.hash(s.call, s.color.toARGB32());
-    final hit = _entries[key];
-    if (hit != null) return hit;
-    if (_entries.length >= _maxEntries) clear();
+    final hit = _entries.remove(key);
+    if (hit != null) {
+      _entries[key] = hit;
+      return hit;
+    }
+    if (_entries.length >= _maxEntries) {
+      _entries.remove(_entries.keys.first)?.dispose();
+    }
     final tp = TextPainter(
       text: TextSpan(
         text: s.call,
@@ -119,6 +124,7 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
   final _PlacedStationStore _placed = _PlacedStationStore();
   final _LabelPainterCache _labelCache = _LabelPainterCache();
   late Listenable _repaint;
+  int _indexRevision = 0;
 
   Timer? _doubleTapTimer;
   String? _lastTapCall;
@@ -126,6 +132,7 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
   @override
   void initState() {
     super.initState();
+    _index.sync(widget.stations, widget.mapType);
     _repaint = Listenable.merge([
       widget.viewport,
       widget.pulse,
@@ -143,6 +150,16 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
         widget.pulse,
         AprsSymbolImages.updates,
       ]);
+    }
+    if (old.mapType != widget.mapType) {
+      _index.sync(widget.frozen ? old.stations : widget.stations, widget.mapType);
+      _indexRevision++;
+    } else if (!widget.frozen &&
+        (old.frozen ||
+            !identical(old.stations, widget.stations) ||
+            _index.needsSync(widget.stations, widget.mapType))) {
+      _index.sync(widget.stations, widget.mapType);
+      _indexRevision++;
     }
   }
 
@@ -199,6 +216,7 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
             showLabelsAlways: widget.showLabelsAlways,
             isSatellite: widget.isSatellite,
             frozen: widget.frozen,
+            indexRevision: _indexRevision,
             pulse: widget.pulse,
             repaint: _repaint,
           ),
@@ -248,6 +266,7 @@ class StationMarkerPainter extends CustomPainter {
   final bool showLabelsAlways;
   final bool isSatellite;
   final bool frozen;
+  final int indexRevision;
   final Animation<double> pulse;
 
   StationMarkerPainter({
@@ -261,6 +280,7 @@ class StationMarkerPainter extends CustomPainter {
     required this.showLabelsAlways,
     required this.isSatellite,
     this.frozen = false,
+    this.indexRevision = 0,
     required this.pulse,
     required Listenable repaint,
   }) : super(repaint: repaint);
@@ -268,9 +288,6 @@ class StationMarkerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final vp = viewport.value;
-    if (!frozen || !index.hasData) {
-      index.sync(stations, mapType);
-    }
     final transform = MapTransform(
       viewport: vp,
       mapType: mapType,
@@ -379,8 +396,8 @@ class StationMarkerPainter extends CustomPainter {
       return true;
     }
     if (frozen) return false;
-    return !identical(old.stations, stations) ||
-        index.needsSync(stations, mapType);
+    return old.indexRevision != indexRevision ||
+        !identical(old.stations, stations);
   }
 }
 

@@ -454,7 +454,7 @@ class _MapPageViewState extends State<_MapPageView>
       req,
       query: _heatQuery,
       project: _heatProject,
-      ptsTag: _isGcjTile,
+      ptsTag: _currentMapType,
     );
   }
 
@@ -679,6 +679,11 @@ class _MapPageViewState extends State<_MapPageView>
           _heatCtrl?.cancelPending();
         }
         final vis = _visible;
+        final showFocusMarker =
+            !_usePluginMap &&
+            st.mapFocus != null &&
+            st.mapFocusSeq != 0 &&
+            !vis.any((s) => s.call == st.mapFocus!.call);
         final searched = widget.searchQuery.trim().isNotEmpty;
         final double padBottom = MediaQuery.of(context).padding.bottom;
         final double padRight = MediaQuery.of(context).padding.right;
@@ -912,7 +917,7 @@ class _MapPageViewState extends State<_MapPageView>
                 ),
               ),
             ),
-            if (!_usePluginMap)
+            if (showFocusMarker)
               Positioned.fill(
                 child: IgnorePointer(
                   child: ValueListenableBuilder<MapViewport>(
@@ -1341,9 +1346,6 @@ class _MapPageViewState extends State<_MapPageView>
   Widget _focusMarker(Size size) {
     final f = _st.mapFocus;
     if (f == null || _st.mapFocusSeq == 0) {
-      return const SizedBox.shrink();
-    }
-    if (_visible.any((s) => s.call == f.call)) {
       return const SizedBox.shrink();
     }
     final pos = _toScreen(f.lat, f.lng, size);

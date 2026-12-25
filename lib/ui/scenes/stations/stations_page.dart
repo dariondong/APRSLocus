@@ -25,10 +25,12 @@ class StationsPage extends StatelessWidget {
   const StationsPage({
     super.key,
     this.searchQuery = '',
+    this.isActive = true,
     this.viewModel,
   });
 
   final String searchQuery;
+  final bool isActive;
   final StationsViewModel? viewModel;
 
   @override
@@ -37,7 +39,7 @@ class StationsPage extends StatelessWidget {
     if (vm != null) {
       return ChangeNotifierProvider<StationsViewModel>.value(
         value: vm,
-        child: _StationsView(searchQuery: searchQuery),
+        child: _StationsView(searchQuery: searchQuery, isActive: isActive),
       );
     }
     return ChangeNotifierProvider<StationsViewModel>(
@@ -46,15 +48,19 @@ class StationsPage extends StatelessWidget {
         detail: ctx.read<StationDetailRepository>(),
         ticker: ctx.read<TickerRepository>(),
       ),
-      child: _StationsView(searchQuery: searchQuery),
+      child: _StationsView(searchQuery: searchQuery, isActive: isActive),
     );
   }
 }
 
 class _StationsView extends StatefulWidget {
-  const _StationsView({required this.searchQuery});
+  const _StationsView({
+    required this.searchQuery,
+    required this.isActive,
+  });
 
   final String searchQuery;
+  final bool isActive;
 
   @override
   State<_StationsView> createState() => _StationsViewState();
@@ -122,7 +128,12 @@ class _StationsViewState extends State<_StationsView> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isActive) {
+      context.read<StationsViewModel>().setActive(false);
+      return const SizedBox.shrink();
+    }
     final vm = context.watch<StationsViewModel>();
+    vm.setActive(true, notify: false);
     final st = vm.state;
     final list = _list(vm);
     return Padding(
