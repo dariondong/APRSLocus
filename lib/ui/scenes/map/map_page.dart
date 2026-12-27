@@ -2749,8 +2749,25 @@ class _MapPageViewState extends State<_MapPageView>
     );
   }
 
+  ({double top, double right}) _mapOverlayAnchor({
+    required double topWithinMap,
+    required double rightWithinMap,
+  }) {
+    final box = context.findRenderObject();
+    final screen = MediaQuery.of(context).size;
+    if (box is RenderBox && box.hasSize) {
+      final origin = box.localToGlobal(Offset.zero);
+      return (
+        top: origin.dy + widget.topInset + topWithinMap,
+        right: screen.width - (origin.dx + box.size.width) + rightWithinMap,
+      );
+    }
+    return (top: widget.topInset + topWithinMap, right: rightWithinMap);
+  }
+
   void _showLayerMenu(BuildContext context) {
     final overlay = Overlay.of(context);
+    final anchor = _mapOverlayAnchor(topWithinMap: 14, rightWithinMap: 56);
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) => Stack(
@@ -2763,14 +2780,12 @@ class _MapPageViewState extends State<_MapPageView>
             ),
           ),
           Positioned(
-            right: 56,
-            top: 14 + widget.topInset,
+            right: anchor.right,
+            top: anchor.top,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight:
-                    MediaQuery.of(ctx).size.height -
-                    (14 + widget.topInset) -
-                    20,
+                    MediaQuery.of(ctx).size.height - anchor.top - 20,
               ),
               child: SingleChildScrollView(
                 child: Material(
@@ -2899,6 +2914,7 @@ class _MapPageViewState extends State<_MapPageView>
 
   void _showMapTypeMenu() {
     final overlay = Overlay.of(context);
+    final anchor = _mapOverlayAnchor(topWithinMap: 58, rightWithinMap: 56);
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) => Stack(
@@ -2911,8 +2927,8 @@ class _MapPageViewState extends State<_MapPageView>
             ),
           ),
           Positioned(
-            right: 56,
-            top: 58 + widget.topInset,
+            right: anchor.right,
+            top: anchor.top,
             child: Material(
               color: Colors.transparent,
               child: MaterialSurface(
