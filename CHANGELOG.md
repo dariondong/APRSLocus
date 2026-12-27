@@ -1,5 +1,75 @@
 # 更新日志
 
+## [2.3.10] - 2026-12-27
+
+2.3.10 合入 3 个 PR（#141–#143），并修复服务器断联后重连卡住、地图图层菜单顶到状态栏，同时把安卓气压上报改为默认关闭（可手动开启）。另同步官网开屏动画与 APRS.CN 友链。
+
+### 新增 / 改进
+
+- **#143 宝锋 BF_Writer K 头蓝牙写频器**：支持 FF00 FF02/FF01 + AE10 波特率协议，可在 App 内直接写频（感谢 wyluk30）。
+- **#142 PC 端地图渲染与持久化优化**：优化 PC 地图渲染、降低台站数据逐包写盘频率，并清理历史 Preference 配置体积膨胀（感谢 ju1c3rSH）。
+- **#141 桌面端滚轮与设置页**：桌面端鼠标滚轮加入平滑插值，设置页内容增加内边距（感谢 ju1c3rSH）。
+- **服务器断联重连修复**：修复重连定时器在连接尝试进行中被跳过导致永不重连的问题；服务器连接增加 12 秒超时并在结束/异常时复位连接中状态；APRS worker 异常退出后自动重新拉起并重连；补充断联自动重连、连接超时与 worker 断线测试。
+- **地图图层面板避让状态栏**：图层筛选与底图菜单改为按地图实际屏幕位置定位，不再溢出到状态栏（经典/简洁布局下生效）。
+- **气压上报默认关闭**：新装用户默认不附带 `BARO`；已安装 2.3.8/2.3.9 的用户升级后首次启动会一次性关闭旧默认值，之后手动开启会保持。没有气压计或有效读数时仍不会发送。
+- **官网**：进入加载页改为全屏深蓝 Logo 开屏动画；官网友链加入 APRS.CN（方形图标）。
+
+### 已包含
+
+- **2.3.9**：台站/轨迹/短信 SQLite 增量存储、APRS 后台解析、K10 与地图优化（#128、#130–#140）。
+- **2.3.8**：奥维自定义地图与二维码导入（#129）、全离线模式、安卓气压计 `BARO`、移除下载安装包签名校验。
+- **2.3.7**：高级设置 GPS 调试详细记录与分享导出。
+- **2.3.6**：K10/地图 PR #123、#124、#126、#127。
+- **2.3.5 及更早**：传感器静止判定、音频修复、低速判静止与热力图重构。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.10] - 2026-12-27 (English)
+
+2.3.10 merges three PRs (#141–#143), fixes the server connection getting stuck while reconnecting, keeps the map layer menu below the status bar, and makes Android barometer reporting off by default (opt-in). The site splash and the APRS.CN friend link are also updated.
+
+### Added / Improved
+
+- **#143 Baofeng BF_Writer K-head Bluetooth programmer**: supports the FF00 FF02/FF01 + AE10 baud protocol so channels can be written from the app (thanks wyluk30).
+- **#142 PC map rendering and persistence**: faster PC map rendering, fewer per-packet station writes, and cleanup of legacy preference bloat (thanks ju1c3rSH).
+- **#141 Desktop wheel and settings spacing**: smooth mouse-wheel interpolation on desktop and extra content padding in settings (thanks ju1c3rSH).
+- **Server reconnect fix**: reconnect timers are no longer skipped while a connection attempt is in progress; server connects have a 12-second timeout and reset the connecting state on completion/error; an APRS worker that exits unexpectedly is restarted and reconnected; tests cover auto reconnect, connect timeout and worker loss.
+- **Map layer menu safe area**: layer filter and map type menus anchor to the map's actual on-screen position and stay below the status bar in classic/compact layouts.
+- **Pressure off by default**: new installs omit `BARO`; existing 2.3.8/2.3.9 installs turn their old default off once on first launch and keep it off unless manually enabled. Without a sensor or valid reading nothing is sent.
+- **Website**: the entry page now plays the full-screen deep-blue logo splash; APRS.CN joins the friend links with a square icon.
+
+### Included
+
+- **2.3.9**: incremental SQLite storage for stations/tracks/messages, background APRS parsing, K10 and map improvements (#128, #130–#140).
+- **2.3.8**: Ovital custom maps and QR import (#129), full-offline mode, Android barometer `BARO`, removal of download-package signature verification.
+- **2.3.7**: detailed GPS debugging and share export under Advanced.
+- **2.3.6**: K10/map PRs #123, #124, #126 and #127.
+- **2.3.5 and earlier**: sensor-assisted stationary detection, audio fixes, low-speed stationary detection and heatmap refactor.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.9] - 2026-12-23
 
 2.3.9 合入 #128、#130–#140 一批性能与存储改造：台站、轨迹、短信与群聊迁入 SQLite 增量存储，APRS 解析与备份/热力图等重活移到后台线程，地图台站索引和方向渲染继续优化，同时补齐 K10 向导/拓扑、信标实际结果与 K10 身份、K10 指引文案和无心率提示修复。
