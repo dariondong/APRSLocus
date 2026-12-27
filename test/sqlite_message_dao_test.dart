@@ -367,7 +367,6 @@ void main() {
     final mc2 = MessagingCoordinator(
       identity: identity,
       transport: transport,
-      rfRelay: _RfRelay(),
       events: _MsgEvents(),
       host: _MsgHost(),
       stations: _StationDir(),
