@@ -175,6 +175,7 @@ void main() {
         expect(h.aprs.connectCalls, 1);
 
         h.aprs.drop();
+        await Future<void>.delayed(Duration.zero);
         expect(h.links.connPhase, ConnPhase.linkLostServer);
         expect(h.links.isUp(AppContainer.srcAprsIs), isFalse);
 
@@ -185,6 +186,7 @@ void main() {
         expect(h.links.connPhase, ConnPhase.online);
 
         h.aprs.drop();
+        await Future<void>.delayed(Duration.zero);
         h.timers.advance(const Duration(seconds: 8));
         await Future<void>.delayed(const Duration(milliseconds: 5));
         expect(h.aprs.connectCalls, 3);
