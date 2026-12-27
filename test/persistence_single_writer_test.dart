@@ -127,7 +127,7 @@ void main() {
     final a = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 80));
     expect(a.container.beaconCoordinator.beaconIncludePressure, isFalse);
-    a.container.beaconCoordinator.beaconIncludePressure = true;
+    a.container.beaconCoordinator.setBeaconIncludePressure(true);
     await a.container.preferencesCoordinator.persistNow();
     a.dispose();
 
