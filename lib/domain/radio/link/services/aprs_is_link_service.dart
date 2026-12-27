@@ -10,6 +10,7 @@ class AprsIsLinkService {
     required this.link,
     required this.controller,
     required this.env,
+    this.connectTimeout = const Duration(seconds: 12),
   });
 
   static const String srcAprsIs = DeviceSources.aprsIs;
@@ -17,6 +18,7 @@ class AprsIsLinkService {
   final AprsIsLinkPort link;
   final AprsIsControlPort controller;
   final LinkEnvironment env;
+  final Duration connectTimeout;
 
   Future<void> connect() async {
     if (!controller.sourceEnabled) return;
@@ -31,10 +33,24 @@ class AprsIsLinkService {
     controller.updateNotification();
     link.callsign = controller.myFullCall;
     link.filter = controller.filterString;
-    final markText = await controller.installMarkPreview();
-    controller.resetVerified();
-    final ok = await link.connect();
-    controller.setConnecting(false);
+    var ok = false;
+    String? markText;
+    try {
+      markText = await controller.installMarkPreview();
+      controller.resetVerified();
+      ok = await link.connect().timeout(
+        connectTimeout,
+        onTimeout: () {
+          link.disconnect();
+          return false;
+        },
+      );
+    } catch (e) {
+      env.log(LogLevel.error, '连接', '连接异常：$e');
+      ok = false;
+    } finally {
+      controller.setConnecting(false);
+    }
     if (ok && !controller.sourceEnabled) {
       link.disconnect();
       controller.setLinkUp(srcAprsIs, false);

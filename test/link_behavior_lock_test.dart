@@ -45,6 +45,11 @@ class _LockAprs extends AprsConnector {
     disconnectCalls++;
     connected = false;
   }
+
+  void drop() {
+    connected = false;
+    emitDisconnected();
+  }
 }
 
 class _LockHarness {
@@ -157,6 +162,33 @@ void main() {
         expect(h.links.connected, isFalse);
         expect(h.links.userDisconnected, isTrue);
         expect(h.links.connPhase, ConnPhase.manual);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('服务器断联后按退避自动重连并恢复在线', () async {
+      final h = _LockHarness();
+      try {
+        await h.links.toggleConnect();
+        expect(h.links.isUp(AppContainer.srcAprsIs), isTrue);
+        expect(h.aprs.connectCalls, 1);
+
+        h.aprs.drop();
+        expect(h.links.connPhase, ConnPhase.linkLostServer);
+        expect(h.links.isUp(AppContainer.srcAprsIs), isFalse);
+
+        h.timers.advance(const Duration(seconds: 8));
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        expect(h.aprs.connectCalls, 2);
+        expect(h.links.isUp(AppContainer.srcAprsIs), isTrue);
+        expect(h.links.connPhase, ConnPhase.online);
+
+        h.aprs.drop();
+        h.timers.advance(const Duration(seconds: 8));
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        expect(h.aprs.connectCalls, 3);
+        expect(h.links.isUp(AppContainer.srcAprsIs), isTrue);
       } finally {
         h.dispose();
       }

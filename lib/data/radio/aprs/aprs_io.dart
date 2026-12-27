@@ -255,6 +255,17 @@ class AprsIo extends AprsConnector {
         ready.complete(message);
         return;
       }
+      if (message == null || message is List) {
+        if (!ready.isCompleted) {
+          lastError = message is List && message.isNotEmpty
+              ? '${message.first}'
+              : 'APRS worker exited before ready';
+          ready.completeError(StateError(lastError!));
+        } else {
+          _handleWorkerExit(receivePort);
+        }
+        return;
+      }
       _handleWorkerMessage(message);
     });
     try {
@@ -262,6 +273,8 @@ class AprsIo extends AprsConnector {
         _aprsSocketWorkerMain,
         receivePort.sendPort,
         debugName: 'aprs-ingest-socket',
+        onExit: receivePort.sendPort,
+        onError: receivePort.sendPort,
       );
       if (_disposed || !identical(_receivePort, receivePort)) {
         spawned.kill(priority: Isolate.immediate);
@@ -322,6 +335,20 @@ class AprsIo extends AprsConnector {
         if (c != null && !c.isCompleted) c.complete(false);
         emitDisconnected();
     }
+  }
+
+  void _handleWorkerExit(ReceivePort port) {
+    if (_disposed || !identical(_receivePort, port)) return;
+    final pending = _connectCompleter;
+    _connectCompleter = null;
+    if (pending != null && !pending.isCompleted) pending.complete(false);
+    final wasConnected = connected;
+    connected = false;
+    _workerSend = null;
+    _isolate = null;
+    _receivePort = null;
+    port.close();
+    if (wasConnected || pending != null) emitDisconnected();
   }
 
   void _resolvePendingConnect(bool value) {

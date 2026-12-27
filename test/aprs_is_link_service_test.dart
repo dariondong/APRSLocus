@@ -215,6 +215,31 @@ void main() {
     expect(c.reconnectCalls, 0);
   });
 
+  test('连接超时：断开底层连接、恢复 connecting 并安排重试', () async {
+    final link = _BlockingLink();
+    final c = _Controller();
+    final env = FakeLinkEnvironment();
+    final s = AprsIsLinkService(
+      link: link,
+      controller: c,
+      env: LinkEnvironment(
+        l10n: env.l10n,
+        log: env.log,
+        persist: env.persist,
+        notify: env.notify,
+        notifyRx: env.notifyRx,
+        reloadUi: env.reloadUi,
+      ),
+      connectTimeout: const Duration(milliseconds: 20),
+    );
+    await s.connect().timeout(const Duration(seconds: 2));
+    expect(link.disconnectCalls, 1);
+    expect(c.connecting, isFalse);
+    expect(c.lastPhase, ConnPhase.retryServer);
+    expect(c.reconnectCalls, 1);
+    expect(env.logs.last.$1, LogLevel.error);
+  });
+
   test('来源已关闭时不会发起连接', () async {
     final link = _BlockingLink();
     final c = _Controller()..sourceEnabled = false;

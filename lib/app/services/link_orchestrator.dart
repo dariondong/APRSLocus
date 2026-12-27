@@ -2197,9 +2197,17 @@ class LinkOrchestrator
     final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
     _reconnectAttempt++;
     _reconnectTimer = _timers.once(Duration(seconds: backoff), () {
+      _reconnectTimer = null;
       if (_disposed || userDisconnected) return;
       if (_allExpectedLinksUp) return;
-      connectAll(autoRetry: true);
+      if (_connectingAll) {
+        _scheduleReconnect();
+        return;
+      }
+      unawaited(connectAll(autoRetry: true).then((_) {
+        if (_disposed || userDisconnected || _allExpectedLinksUp) return;
+        if (_reconnectTimer == null) _scheduleReconnect();
+      }));
     });
   }
 

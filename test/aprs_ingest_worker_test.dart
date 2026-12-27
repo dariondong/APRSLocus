@@ -131,4 +131,49 @@ void main() {
     connector.disconnect();
     expect(connector.connected, isFalse);
   });
+
+  test('AprsIo 在服务端断开后可以重新连接', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final sockets = <Socket>[];
+    final logins = <Completer<void>>[];
+    server.listen((sock) {
+      sockets.add(sock);
+      final login = Completer<void>();
+      logins.add(login);
+      sock.listen((_) {
+        if (!login.isCompleted) login.complete();
+      });
+    });
+
+    final connector = AprsIo()
+      ..server = InternetAddress.loopbackIPv4.address
+      ..port = server.port
+      ..callsign = 'BG7LZG-9'
+      ..passcode = '12345'
+      ..sourceTag = 'aprsis';
+    final disconnected = Completer<void>();
+    final sub = connector.disconnectedEvents.listen((_) {
+      if (!disconnected.isCompleted) disconnected.complete();
+    });
+    addTearDown(() async {
+      await sub.cancel();
+      connector.dispose();
+      for (final s in sockets) {
+        s.destroy();
+      }
+      await server.close();
+    });
+
+    expect(await connector.connect(), isTrue);
+    await logins.first.future.timeout(const Duration(seconds: 5));
+    expect(connector.connected, isTrue);
+
+    sockets.first.destroy();
+    await disconnected.future.timeout(const Duration(seconds: 5));
+    expect(connector.connected, isFalse);
+
+    expect(await connector.connect(), isTrue);
+    await logins.last.future.timeout(const Duration(seconds: 5));
+    expect(connector.connected, isTrue);
+  });
 }
