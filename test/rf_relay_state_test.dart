@@ -200,8 +200,14 @@ class _State extends AppContainer {
     super.clock,
   }) : super(k10Link: k10, tncLink: tnc, audioLink: audio, skipTimers: true);
 
-  factory _State(K10Link k10, _Tnc tnc, _Audio audio, {FakeClock? clock}) {
-    final prefs = PreferencesDao(FakeKeyValueStore());
+  factory _State(
+    K10Link k10,
+    _Tnc tnc,
+    _Audio audio, {
+    FakeClock? clock,
+    FakeKeyValueStore? store,
+  }) {
+    final prefs = PreferencesDao(store ?? FakeKeyValueStore());
     return _State._(
       k10,
       tnc,
@@ -1723,6 +1729,218 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 4);
       expect(link.connected, isFalse);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  for (final (version, changed) in [('8.01.49', false), ('8.01.53', true)]) {
+    testWidgets('K10 向导 $version 断线后核对配置再恢复功能', (tester) async {
+      final radio = _Radio(version: version);
+      final link = K10Link(transport: radio);
+      final state = _State(link, _Tnc(), _Audio());
+      try {
+        await tester.pump();
+        state.gateRepository.debugGrantConsent();
+        state.locationRepository.setMyPosition(1.25, -2.5, alt: 64);
+        state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+        final setup = state.rfRelayAndIgateCoordinator;
+        setup.igateIsVerified = true;
+        link.config.enabled = true;
+        await link.connect(k10TestRadio);
+        state.linkOrchestrator.adoptK10Link(true);
+        final reading = setup.readK10SetupRadio();
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        await reading;
+        final plan = setup.planK10Setup(
+          const K10SetupRequest(
+            K10WorkMode.allFeatures,
+            withIgate: true,
+            automatic: true,
+            interval: '60',
+          ),
+        );
+        final applying = setup.applyK10Setup(
+          plan,
+          active: () => true,
+          progress: (_) {},
+        );
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        await applying;
+        expect(setup.k10GlobalTxReady, isTrue);
+        expect(link.autoBeaconEnabled, isTrue);
+
+        state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
+        radio.dropConnection();
+        await tester.pump();
+        expect(setup.k10GlobalTxReady, isFalse);
+        expect(link.autoBeaconEnabled, isFalse);
+        if (changed) radio.data[K10AprsField.interval.offset] = 60;
+        await tester.pump(const Duration(seconds: 8));
+        expect(link.receivingAprs, isTrue);
+        expect(setup.k10GlobalTxReady, isFalse);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        expect(setup.k10GlobalTxReady, !changed);
+        expect(setup.rfDigipeater, !changed);
+        expect(setup.rfAutoAck, !changed);
+        expect(link.autoBeaconEnabled, !changed);
+        expect(setup.igateActive, isFalse);
+        expect(radio.writes, 0);
+        expect(radio.transmitted, isEmpty);
+      } finally {
+        state.dispose();
+      }
+    });
+  }
+
+  testWidgets('K10 向导本机配置重启后可恢复，首次连接失败继续重试', (tester) async {
+    final store = FakeKeyValueStore();
+    final radio = _Radio();
+    final firstLink = K10Link(transport: radio);
+    final first = _State(firstLink, _Tnc(), _Audio(), store: store);
+    try {
+      await tester.pump();
+      firstLink.config.enabled = true;
+      await firstLink.connect(k10TestRadio);
+      await firstLink.persistConfig();
+      final setup = first.rfRelayAndIgateCoordinator;
+      final plan = setup.planK10Setup(
+        const K10SetupRequest(K10WorkMode.receive),
+      );
+      await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
+      expect(store.getString('k10SetupJson'), isNotNull);
+    } finally {
+      first.dispose();
+    }
+
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio(), store: store);
+    try {
+      await tester.pump();
+      await link.load();
+      await state.rfRelayAndIgateCoordinator.load(state.preferencesDao);
+      expect(link.config.enabled, isTrue);
+      expect(link.device, k10TestRadio);
+      radio.available = false;
+      await state.linkOrchestrator.restoreK10Connection();
+      expect(radio.connectionAttempts, 2);
+      radio.available = true;
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 3);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(state.rfRelayAndIgateCoordinator.k10TopologyModeActive, isTrue);
+      expect(state.rfRelayAndIgateCoordinator.k10WorkMode, K10WorkMode.receive);
+      await state.linkOrchestrator.toggleConnect();
+      expect(link.connected, isFalse);
+      await tester.pump(const Duration(minutes: 2));
+      expect(radio.connectionAttempts, 3);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 回连保留手动切换的短信来源和其他全功能角色', (tester) async {
+    final radio = _Radio(version: '8.01.53');
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.gateRepository.debugGrantConsent();
+      final links = state.linkOrchestrator;
+      links.ensureSourceEnabled(AppContainer.srcAprsIs);
+      link.config.enabled = true;
+      await link.connect(k10TestRadio);
+      links.adoptK10Link(true);
+      final setup = state.rfRelayAndIgateCoordinator;
+      final reading = setup.readK10SetupRadio();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await reading;
+      final plan = setup.planK10Setup(
+        const K10SetupRequest(K10WorkMode.allFeatures),
+      );
+      final applying = setup.applyK10Setup(
+        plan, active: () => true, progress: (_) {},
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await applying;
+      expect(links.dataSourceMsg, AppContainer.srcK10);
+
+      radio.dropConnection();
+      await tester.pump();
+      links.setTxMsgSource(AppContainer.srcAprsIs);
+      expect(links.dataSourceMsg, AppContainer.srcAprsIs);
+      await tester.pump(const Duration(seconds: 8));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(link.receivingAprs, isTrue);
+      expect(links.dataSourceMsg, AppContainer.srcAprsIs);
+      expect(setup.k10TopologyModeActive, isTrue);
+      expect(setup.rfDigipeater, isTrue);
+      expect(setup.rfAutoAck, isTrue);
+      expect(radio.writes, 0);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 仅接收回连保留 TNC 当前中继规则', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.gateRepository.debugGrantConsent();
+      final setup = state.rfRelayAndIgateCoordinator;
+      setup.setRfRelaySource(AppContainer.srcTnc);
+      setup.setRfOptions(calls: {'N1ABC'}, wideLimit: 2);
+      link.config.enabled = true;
+      await link.connect(k10TestRadio);
+      state.linkOrchestrator.adoptK10Link(true);
+      final plan = setup.planK10Setup(
+        const K10SetupRequest(K10WorkMode.receive),
+      );
+      await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
+
+      radio.dropConnection();
+      await tester.pump();
+      setup.setRfOptions(calls: {'N2ABC'}, wideLimit: 3);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(setup.k10TopologyModeActive, isTrue);
+      expect(setup.rfRelaySource, AppContainer.srcTnc);
+      expect(setup.rfForwardCalls, {'N2ABC'});
+      expect(setup.rfWideLimit, 3);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('从 K10 设备页恢复单独连接后仍会自动重连', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.linkOrchestrator.plannedLinkChange(disconnecting: true);
+      link.config.enabled = true;
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.rfRelayAndIgateCoordinator.adoptK10Link(true);
+      radio.dropConnection();
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 2);
+      expect(link.connected, isTrue);
+      expect(state.linkOrchestrator.userDisconnected, isTrue);
     } finally {
       state.dispose();
     }

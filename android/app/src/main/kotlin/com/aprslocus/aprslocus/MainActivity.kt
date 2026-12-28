@@ -529,6 +529,15 @@ class MainActivity : FlutterActivity() {
                     "isSupported" -> result.success(bleTncManager.isSupported())
                     "requestPermissions" -> bleTncManager.requestPermissions(result)
                     "scanDevices" -> bleTncManager.scanDevices(result)
+                    "holdForReconnect" -> {
+                        if (channel == BleTncManager.K10_CHANNEL) {
+                            k10ReconnectHold = call.arguments == true
+                            refreshBtActive()
+                            result.success(null)
+                        } else {
+                            result.notImplemented()
+                        }
+                    }
                     "connect" -> {
                         val address = call.argument<String>("address")
                         if (address.isNullOrEmpty()) {
@@ -1641,6 +1650,8 @@ class MainActivity : FlutterActivity() {
     /// 报文」的坑（Android 14+ 后台访问蓝牙必须有这个前台服务类型）。所以改成：
     /// **调用方都不传布尔值**，由这里统一统计五条链路里是否还有活着的。
     /// 任何「我这条链路断了所以整体不活跃」的判断都是错的，必须走这里。
+    private var k10ReconnectHold = false
+
     private fun refreshBtActive() {
         val anyActive = tnc?.isConnected() == true ||
             pkwdwpl?.isConnected() == true ||
@@ -1654,7 +1665,7 @@ class MainActivity : FlutterActivity() {
             kissK10Ble?.isConnected() == true ||
             k10Ble?.isConnected() == true ||
             boxBle?.isConnected() == true
-        setBtActive(anyActive)
+        setBtActive(anyActive || k10ReconnectHold)
     }
 
     /// 把「是否有设备在使用蓝牙」推给前台服务（决定要不要声明 connectedDevice）。
@@ -1667,10 +1678,12 @@ class MainActivity : FlutterActivity() {
     private fun setBtActive(active: Boolean) {
         try {
             LocationService.setBtActiveStatic(active)
-            if (active) {
+            if (active && !LocationService.isRunning()) {
                 // 服务可能尚未启动（纯 TNC 模式、未开定位）：确保前台服务存在，
                 // 否则后台蓝牙读取没有前台服务兜底会被冻结。
-                startLocationService()
+                val mode = if (hasPermissions()) LocationService.MODE_GPS_NETWORK
+                    else LocationService.MODE_KEEPALIVE
+                startLocationService(mode)
             }
         } catch (_: Exception) {
         }

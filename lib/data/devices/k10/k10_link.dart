@@ -71,6 +71,10 @@ class K10Link with ChangeNotifier implements K10LinkContract {
   String? _pausedBleHistoryPeer;
   int _connectionSession = 0;
   bool _disposed = false;
+  bool _reconnectHold = false;
+  bool _rebootingAfterSave = false;
+
+  bool get rebootingAfterSave => _rebootingAfterSave;
   K10AprsFailure? historyFailure;
 
   List<K10HistoryEntry> get history => _history;
@@ -247,7 +251,11 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     return true;
   }
 
-  void stopAutoBeacon({K10AprsFailure? failure}) {
+  VoidCallback? onManualAutoBeaconStopped;
+
+  @override
+  void stopAutoBeacon({K10AprsFailure? failure, bool manual = false}) {
+    if (manual) onManualAutoBeaconStopped?.call();
     if (_autoBeacon == null && _autoBeaconFailure == failure) return;
     _autoBeacon = null;
     _lastAutoAttempt = null;
@@ -364,6 +372,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
   List<TncDevice> devices = const [];
 
   bool connecting = false;
+  int _connectAttempt = 0;
   bool connected = false;
 
   String status = K10Status.idle;
@@ -514,7 +523,10 @@ class K10Link with ChangeNotifier implements K10LinkContract {
       return false;
     }
     connecting = true;
-    if (!await supported()) {
+    final attempt = ++_connectAttempt;
+    final isSupported = await supported();
+    if (_disposed || _connectAttempt != attempt) return false;
+    if (!isSupported) {
       connecting = false;
       status = K10Status.unsupported;
       lastError = 'unsupported';
@@ -534,6 +546,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     final err = await _t.connect(
       target.needsBaud ? target.copyWith(baud: 38400) : target,
     );
+    if (_disposed || _connectAttempt != attempt) return false;
     connecting = false;
     if (err != null) {
       connected = false;
@@ -561,6 +574,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
   }
 
   Future<void> disconnect({bool manual = true}) async {
+    _connectAttempt++;
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
@@ -586,13 +600,18 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     if (!aprsSettings.isCurrent(snapshot)) return;
     final target = device;
     final session = _connectionSession;
-    await disconnect(manual: false);
-    if (!snapshot.usb &&
-        !connected &&
-        !connecting &&
-        session == _connectionSession &&
-        identical(device, target)) {
-      _emitClosed();
+    _rebootingAfterSave = !snapshot.usb;
+    try {
+      await disconnect(manual: false);
+    } finally {
+      _rebootingAfterSave = false;
+      if (!snapshot.usb &&
+          !connected &&
+          !connecting &&
+          session == _connectionSession &&
+          identical(device, target)) {
+        _emitClosed();
+      }
     }
   }
 
@@ -668,6 +687,13 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     try {
       await _settingsStore.persistConfig(config);
     } catch (_) {}
+    _notifyState();
+  }
+
+  void holdForReconnect(bool hold) {
+    if (_reconnectHold == hold) return;
+    _reconnectHold = hold;
+    unawaited(holdK10TransportForReconnect(_t, hold));
   }
 
   Future<void> _persistDevice() async {
@@ -680,6 +706,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    holdForReconnect(false);
     _connectedId = null;
     _connectionSession++;
     _autoBeacon = null;

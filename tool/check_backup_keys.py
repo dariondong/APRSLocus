@@ -42,6 +42,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 有意不进备份的键：键 → 理由（必须写清楚，否则下一个人只会把它当噪声删掉）
 EXCLUDE = {
+    'k10SetupJson': '本机绑定电台的一键配置及已验证射频设置，恢复备份时需重新确认',
     # 翻译缓存：导入旧缓存会把新翻译顶掉，而且它随时可以再生成。
     'translateCacheJson': '可再生的翻译缓存',
     # APRS 设备识别库快照 + 更新时间戳：随应用发布并会静默从官方源更新，

@@ -210,12 +210,11 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
     _sync();
     final link = _repo.k10;
     if (link.connected) {
-      await link.disconnect();
-      if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
       link.config.enabled = false;
+      await link.disconnect();
+      _repo.adoptK10Link(false);
       await link.persistConfig();
       if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
-      _repo.adoptK10Link(false);
       _repo.reloadUi();
       _busy = false;
       _sync();
@@ -241,13 +240,14 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
       return const K10ToggleResult(K10ToggleOutcome.conflict);
     }
     final ok = await link.connect();
-    if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
     if (ok) {
       link.config.enabled = true;
+      _repo.adoptK10Link(true);
       await link.persistConfig();
-      if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
+    } else {
+      _repo.adoptK10Link(false);
     }
-    _repo.adoptK10Link(ok);
+    if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
     _repo.reloadUi();
     _busy = false;
     _sync();
@@ -267,13 +267,12 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
   Future<void> unbindDevice() async {
     if (_disposed) return;
     final link = _repo.k10;
-    if (link.connected) {
-      await link.disconnect();
-      if (_disposed) return;
+    if (link.connected || link.connecting) {
       link.config.enabled = false;
+      await link.disconnect();
+      _repo.adoptK10Link(false);
       await link.persistConfig();
       if (_disposed) return;
-      _repo.adoptK10Link(false);
     }
     link.bind(null);
     _sync();

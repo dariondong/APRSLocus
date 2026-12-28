@@ -43,7 +43,11 @@ class K10LinkService {
   Future<void> connect({bool Function()? allowed}) async {
     if (device.connected || device.connecting) return;
     final conflict = await controller.guardDeviceConnect(srcK10);
-    if (controller.disposed || allowed?.call() == false) return;
+    if (controller.disposed ||
+        allowed?.call() == false ||
+        device.connected ||
+        device.connecting)
+      return;
     if (conflict != null) {
       device.markConflict(conflict);
       controller.setLinkUp(srcK10, false);
@@ -51,7 +55,7 @@ class K10LinkService {
       return;
     }
     final ok = await device.connect();
-    if (controller.disposed) return;
+    if (controller.disposed || device.connecting) return;
     controller.setLinkUp(srcK10, ok);
     if (ok) {
       env.log(
