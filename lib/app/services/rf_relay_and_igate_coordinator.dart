@@ -18,6 +18,7 @@ import '../../l10n/app_localizations_zh.dart';
 import '../../model/aprs_message.dart';
 import '../../model/consent.dart';
 import '../../model/device/k10_aprs_config.dart';
+import '../../model/device/k10_config.dart';
 import '../../model/device/pkwdwpl_config.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
@@ -440,6 +441,8 @@ class RfRelayAndIgateCoordinator
   bool _k10SetupBusy = false;
   bool _k10GuidedGate = false;
   K10SavedSetup? _lastK10Setup;
+  bool _k10SetupStarted = false;
+  bool _k10ResumeAutoBeacon = false;
   int? _k10SetupSession;
   int? _k10SetupRetrySession;
   TimerHandle? _k10RestoreTimer;
@@ -521,7 +524,11 @@ class RfRelayAndIgateCoordinator
     igateAllowOwn = prefs.getBool('igateAllowOwn') ?? igateAllowOwn;
     _k10GuidedGate = prefs.getBool('k10IgateNeedsRadioIdentity') ?? false;
     _lastK10Setup = K10SavedSetup.decode(prefs.getString('k10SetupJson'));
-    _k10SetupSession = null;
+    endK10SetupSession();
+    if (_k10GuidedGate && _lastK10Setup?.request.usesIgate == true) {
+      igateEnabled = false;
+      igateTwoWay = false;
+    }
     k10AutoFollow = prefs.getBool('k10AutoFollow') ?? k10AutoFollow;
     final mode = prefs.getString('k10Mode');
     k10Mode = mode == 'app' ? 'app' : 'radio';
@@ -554,6 +561,7 @@ class RfRelayAndIgateCoordinator
 
   @override
   Future<void> resetToDefaults() async {
+    endK10SetupSession();
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
     k10Mode = 'radio';
@@ -757,7 +765,7 @@ class RfRelayAndIgateCoordinator
     final setup = _lastK10Setup;
     if (!v && igateEnabled && setup?.request.usesIgate == true) {
       if (setup!.request.mode == K10WorkMode.allFeatures) {
-        _lastK10Setup = setup.withOptions(withIgate: false);
+        _updateK10SavedOptions(setup.withOptions(withIgate: false));
       } else {
         discardK10SavedSetup();
       }
@@ -1851,7 +1859,11 @@ class RfRelayAndIgateCoordinator
         setup.routeMessages == useK10) {
       return;
     }
-    _lastK10Setup = setup.withOptions(routeMessages: useK10);
+    _updateK10SavedOptions(setup.withOptions(routeMessages: useK10));
+  }
+
+  void _updateK10SavedOptions(K10SavedSetup setup) {
+    _lastK10Setup = setup;
     if (_k10WorkMode == K10WorkMode.custom) {
       _k10SetupSession = null;
       _scheduleK10SetupRestore();
@@ -1891,7 +1903,7 @@ class RfRelayAndIgateCoordinator
     K10WorkMode.twoWayGate => igateActive && igateTwoWay && rfRelayReady,
     K10WorkMode.radio => (int.tryParse(k10.aprsSettings.lastSnapshot?.config
           .value(K10AprsField.interval) ?? '') ?? 0) > 0,
-    _ => false,
+    _ => k10TopologyMode == K10WorkMode.receive,
   };
 
   @override
@@ -2193,6 +2205,7 @@ class RfRelayAndIgateCoordinator
         forwardCalls: rfForwardCalls,
         wideLimit: rfWideLimit,
       );
+      _k10SetupStarted = true;
       _k10SetupSession = k10.connectionSession;
       if (_onPersistK10Setup case final persist?) {
         try {
@@ -2278,6 +2291,7 @@ class RfRelayAndIgateCoordinator
     bool routeMessages = true,
   }) {
     final mode = request.mode;
+    final armAutoBeacon = restoring ? _k10ResumeAutoBeacon : request.automatic;
     final sharedRf = request.usesIgate || mode.forwardsRf;
     final ownedRf = _rfRelaySource == DeviceSources.k10;
     if (sharedRf || ownedRf) {
@@ -2305,16 +2319,17 @@ class RfRelayAndIgateCoordinator
       _routeK10Messages();
     }
     if (mode.sendsAppBeacon) {
-      if (request.automatic) {
+      if (!restoring && request.automatic) {
         k10AutoFollow = false;
-        if (!restoring) k10AutoIntervalSec = int.parse(request.interval.trim());
-        if (!k10.armAutoBeacon(snapshot!, _clock.now())) {
-          throw const K10SetupError(K10SetupProblem.stale);
-        }
+        k10AutoIntervalSec = int.parse(request.interval.trim());
+      }
+      if (armAutoBeacon && !k10.armAutoBeacon(snapshot!, _clock.now())) {
+        throw const K10SetupError(K10SetupProblem.stale);
       }
       rfFeedbackEnabled = true;
     }
     _k10WorkMode = mode;
+    _k10ResumeAutoBeacon = mode.sendsAppBeacon && k10.autoBeaconEnabled;
     _onSetLinkUp?.call(DeviceSources.k10, k10.connected);
     _onRefreshConnected?.call();
     _onRefreshFilter?.call();
@@ -2323,6 +2338,13 @@ class RfRelayAndIgateCoordinator
   }
 
   void _onK10Changed() {
+    if (!k10On ||
+        _lastK10Setup?.device != _k10SetupPeer ||
+        (k10.status == K10Status.idle && !k10.rebootingAfterSave)) {
+      endK10SetupSession();
+    } else if (k10.receivingAprs && _k10WorkMode.sendsAppBeacon) {
+      _k10ResumeAutoBeacon = k10.autoBeaconEnabled;
+    }
     _scheduleK10SetupRestore();
     _notify();
   }
@@ -2346,6 +2368,7 @@ class RfRelayAndIgateCoordinator
   bool _canRestoreK10Setup(K10SavedSetup setup) {
     final request = setup.request;
     return !_disposed &&
+        _k10SetupStarted &&
         identical(setup, _lastK10Setup) &&
         k10On &&
         k10.receivingAprs &&
@@ -2419,20 +2442,30 @@ class RfRelayAndIgateCoordinator
   }
 
   void _rememberK10AutoBeaconOff() {
+    _k10ResumeAutoBeacon = false;
     final setup = _lastK10Setup;
     if (setup == null ||
         setup.device != _k10SetupPeer ||
         !setup.request.mode.sendsAppBeacon ||
         !setup.request.automatic)
       return;
-    _lastK10Setup = setup.withOptions(automatic: false);
-    _onPersist?.call();
+    _updateK10SavedOptions(setup.withOptions(automatic: false));
   }
 
   void discardK10SavedSetup() {
     if (_lastK10Setup == null) return;
     _lastK10Setup = null;
+    endK10SetupSession();
     _onPersist?.call();
+  }
+
+  void endK10SetupSession() {
+    _k10SetupStarted = false;
+    _k10ResumeAutoBeacon = false;
+    _k10SetupSession = null;
+    _k10SetupRetrySession = null;
+    _k10RestoreTimer?.cancel();
+    _k10RestoreTimer = null;
   }
 
   @override
@@ -2600,7 +2633,7 @@ class RfRelayAndIgateCoordinator
   void setK10AutoFollow(bool v) {
     if (k10AutoFollow == v) return;
     k10AutoFollow = v;
-    k10.stopAutoBeacon();
+    k10.stopAutoBeacon(manual: true);
     _onPersist?.call();
     _notify();
   }

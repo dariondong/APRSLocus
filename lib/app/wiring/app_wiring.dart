@@ -829,7 +829,10 @@ class AppWiring {
       onFlushPendingTx: () => messagingCoordinator.flushPendingTx(),
       onClearPendingTx: () => messagingCoordinator.clearPendingTx(),
       onStopAllMsgResend: () => messagingCoordinator.stopAllMsgResend(),
-      onClearRfSession: () => rfRelayAndIgateCoordinator.clearRfSession(),
+      onClearRfSession: () {
+        rfRelayAndIgateCoordinator.endK10SetupSession();
+        rfRelayAndIgateCoordinator.clearRfSession();
+      },
       onRfSessionEnded: (src) => rfRelayAndIgateCoordinator.rfSessionEnded(src),
       onNoteRfTx: (raw) => rfRelayAndIgateCoordinator.noteRfTx(raw),
       onNoteK10Tx: (preview, {required kind, required info}) =>
@@ -1577,7 +1580,7 @@ class AppWiring {
           if (_disposed || !gateRepository.oobeDone) return;
           await beaconCoordinator.autoStartOnLaunch();
           if (beaconCoordinator.autoStartMode > 0) {
-            await linkOrchestrator.restoreK10Connection();
+            await linkOrchestrator.connectK10OnLaunch();
           }
         }());
       });

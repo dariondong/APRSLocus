@@ -2100,7 +2100,7 @@ class LinkOrchestrator
     }
   }
 
-  Future<void> restoreK10Connection() async {
+  Future<void> connectK10OnLaunch() async {
     if (_canRetryK10 &&
         k10.device?.needsBaud == false &&
         _k10ReconnectWindow == null) {
