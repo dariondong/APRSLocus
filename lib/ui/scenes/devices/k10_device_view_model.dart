@@ -142,6 +142,7 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
   bool _scanning = false;
   bool _supported = true;
   bool _busy = false;
+  Object? _connectRequest;
   bool _disposed = false;
 
   Future<void> _probe() async {
@@ -203,70 +204,79 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
   }
 
   Future<K10ToggleResult> toggleLink() async {
+    const ignored = K10ToggleResult(K10ToggleOutcome.ignored);
     if (_disposed || _busy || !_supported) {
-      return const K10ToggleResult(K10ToggleOutcome.ignored);
+      return ignored;
     }
+    final link = _repo.k10;
+    final disconnecting = link.connected;
+    final request = disconnecting ? null : Object();
+    _connectRequest = request;
     _busy = true;
     _sync();
-    final link = _repo.k10;
-    if (link.connected) {
-      await _disableLink();
-      if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
+
+    bool current() => !_disposed && identical(_connectRequest, request);
+
+    try {
+      if (disconnecting) {
+        await _disableLink();
+        if (!current()) return ignored;
+        _repo.reloadUi();
+        return const K10ToggleResult(K10ToggleOutcome.disconnected);
+      }
+      final target = link.device;
+      if (target == null) {
+        return const K10ToggleResult(K10ToggleOutcome.notBound);
+      }
+      final permitted = await link.requestPermissions();
+      if (!current()) return ignored;
+      if (!permitted) {
+        return const K10ToggleResult(K10ToggleOutcome.permissionDenied);
+      }
+      final conflict = await _repo.guardDeviceConnect(DeviceSources.k10);
+      if (!current()) return ignored;
+      if (conflict != null) {
+        return const K10ToggleResult(K10ToggleOutcome.conflict);
+      }
+      if (link.connecting ||
+          link.device?.id != target.id ||
+          link.device?.kind != target.kind) {
+        return ignored;
+      }
+      link.config.enabled = true;
+      _repo.beginK10Connect();
+      final ok = await link.connect();
+      if (!identical(_connectRequest, request) || !link.config.enabled) {
+        return ignored;
+      }
+      final connected = ok && link.connected;
+      _repo.adoptK10Link(connected);
+      await link.persistConfig();
+      if (!current()) return ignored;
       _repo.reloadUi();
-      _busy = false;
-      _sync();
-      return const K10ToggleResult(K10ToggleOutcome.disconnected);
+      if (connected) return const K10ToggleResult(K10ToggleOutcome.connected);
+      if (link.lastError == k10UsbLineCodingError) {
+        return const K10ToggleResult(K10ToggleOutcome.usbLineCodingFailed);
+      }
+      if (link.status == K10Status.openFailed) {
+        return const K10ToggleResult(K10ToggleOutcome.openFailed);
+      }
+      if (link.status == K10Status.unsupported) {
+        return const K10ToggleResult(K10ToggleOutcome.unsupported);
+      }
+      return K10ToggleResult(K10ToggleOutcome.failed, detail: link.lastDetail);
+    } finally {
+      if (identical(_connectRequest, request)) {
+        _connectRequest = null;
+        _busy = false;
+        _sync();
+      }
     }
-    final target = link.device;
-    if (target == null) {
-      _busy = false;
-      _sync();
-      return const K10ToggleResult(K10ToggleOutcome.notBound);
-    }
-    if (!await link.requestPermissions()) {
-      if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
-      _busy = false;
-      _sync();
-      return const K10ToggleResult(K10ToggleOutcome.permissionDenied);
-    }
-    if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
-    final conflict = await _repo.guardDeviceConnect(DeviceSources.k10);
-    if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
-    if (conflict != null) {
-      _busy = false;
-      _sync();
-      return const K10ToggleResult(K10ToggleOutcome.conflict);
-    }
-    if (link.connecting || link.device?.id != target.id ||
-        link.device?.kind != target.kind) {
-      _busy = false;
-      _sync();
-      return const K10ToggleResult(K10ToggleOutcome.ignored);
-    }
-    link.config.enabled = true;
-    _repo.beginK10Connect();
-    final ok = await link.connect();
-    _repo.adoptK10Link(ok);
-    await link.persistConfig();
-    if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
-    _repo.reloadUi();
-    _busy = false;
-    _sync();
-    if (ok) return const K10ToggleResult(K10ToggleOutcome.connected);
-    if (link.lastError == k10UsbLineCodingError) {
-      return const K10ToggleResult(K10ToggleOutcome.usbLineCodingFailed);
-    }
-    if (link.status == K10Status.openFailed) {
-      return const K10ToggleResult(K10ToggleOutcome.openFailed);
-    }
-    if (link.status == K10Status.unsupported) {
-      return const K10ToggleResult(K10ToggleOutcome.unsupported);
-    }
-    return K10ToggleResult(K10ToggleOutcome.failed, detail: link.lastDetail);
   }
 
   Future<void> unbindDevice() async {
-    if (_disposed || _busy) return;
+    if (_disposed || (_busy && _connectRequest == null)) return;
+    _connectRequest = null;
     _busy = true;
     _sync();
     try {

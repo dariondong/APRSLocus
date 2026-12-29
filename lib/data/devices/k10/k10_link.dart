@@ -373,6 +373,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
 
   bool connecting = false;
   int _connectAttempt = 0;
+  Future<String?>? _pendingTransportOpen;
   bool connected = false;
 
   String status = K10Status.idle;
@@ -524,6 +525,11 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     }
     connecting = true;
     final attempt = ++_connectAttempt;
+    final pending = _pendingTransportOpen;
+    if (pending != null) {
+      await pending;
+      if (_disposed || _connectAttempt != attempt) return false;
+    }
     final isSupported = await supported();
     if (_disposed || _connectAttempt != attempt) return false;
     if (!isSupported) {
@@ -543,9 +549,12 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     _framing.usbCps = target.needsBaud;
     _notifyState();
     _log('连接 ${target.label}…');
-    final err = await _t.connect(
-      target.needsBaud ? target.copyWith(baud: 38400) : target,
-    );
+    final opening = _openTransport(target, attempt);
+    _pendingTransportOpen = opening;
+    final err = await opening;
+    if (identical(_pendingTransportOpen, opening)) {
+      _pendingTransportOpen = null;
+    }
     if (_disposed || _connectAttempt != attempt) return false;
     connecting = false;
     if (err != null) {
@@ -571,6 +580,26 @@ class K10Link with ChangeNotifier implements K10LinkContract {
       unawaited(_syncRecentHistory(session));
     }
     return true;
+  }
+
+  Future<String?> _openTransport(TncDevice target, int attempt) async {
+    final String? error;
+    try {
+      error = await _t.connect(
+        target.needsBaud ? target.copyWith(baud: 38400) : target,
+      );
+    } catch (error) {
+      return 'open-failed: $error';
+    }
+    if (error == null && (_disposed || _connectAttempt != attempt)) {
+      try {
+        await _t.disconnect();
+      } catch (error) {
+        _log('取消连接后关闭链路失败：$error');
+      }
+      return 'connect-cancelled';
+    }
+    return error;
   }
 
   Future<void> disconnect({bool manual = true}) async {

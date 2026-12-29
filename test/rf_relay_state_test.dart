@@ -168,6 +168,18 @@ class _Radio extends K10TestTransport {
   }
 }
 
+class _DelayedConnectRadio extends _Radio {
+  final connectStarted = Completer<void>();
+  final finishConnect = Completer<void>();
+
+  @override
+  Future<String?> connect(TncDevice device) async {
+    if (!connectStarted.isCompleted) connectStarted.complete();
+    await finishConnect.future;
+    return super.connect(device);
+  }
+}
+
 class _Tnc extends TncLink {
   final frames = <List<int>>[];
   @override
@@ -2176,6 +2188,90 @@ void main() {
       }
     } finally {
       vm.dispose();
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 手动连接中解绑取消连接，晚到的成功也不恢复', (tester) async {
+    final radio = _DelayedConnectRadio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    final vm = K10DeviceViewModel(repo: state.rfRelayAndIgateCoordinator);
+    try {
+      await tester.pump();
+      vm.bindDevice(k10TestRadio);
+      final opening = vm.toggleLink();
+      await tester.pump();
+      expect(radio.connectStarted.isCompleted, isTrue);
+      expect(link.connecting, isTrue);
+
+      await vm.unbindDevice();
+      expect(link.device, isNull);
+      expect(link.config.enabled, isFalse);
+      expect(vm.state.busy, isFalse);
+      final next = k10TestRadio.copyWith(id: 'test-radio-2');
+      vm.bindDevice(next);
+      radio.finishConnect.complete();
+      expect((await opening).outcome, K10ToggleOutcome.ignored);
+      expect(radio.connected, isFalse);
+      expect(link.connected, isFalse);
+      expect(link.device, next);
+      await tester.pump(const Duration(minutes: 2));
+      await state.linkOrchestrator.connectK10OnLaunch();
+      expect(radio.connectionAttempts, 1);
+      expect((await vm.toggleLink()).outcome, K10ToggleOutcome.connected);
+      expect(link.device, next);
+    } finally {
+      if (!radio.finishConnect.isCompleted) radio.finishConnect.complete();
+      vm.dispose();
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 手动开启双向网关后，下行前后两次都走 K10', (tester) async {
+    final radio = _Radio(version: '8.01.53');
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      await applyAutomaticK10Setup(tester, state);
+      final setup = state.rfRelayAndIgateCoordinator;
+      expect(setup.igateEnabled, isFalse);
+      state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      setup.igateIsVerified = true;
+      setup.setIgateEnabled(true);
+      setup.setIgateTwoWay(true);
+      expect(setup.igateTwoWay, isTrue);
+
+      Future<void> deliver(String text) async {
+        setup.recordHeard(
+          'N1ABC>APRS:>heard',
+          'N1ABC',
+          AppContainer.srcK10,
+        );
+        setup.gateIsToRf('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :$text');
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
+
+      await deliver('first fixture');
+      expect(setup.igateLastReject, isEmpty);
+      expect(radio.transmitted, hasLength(1));
+
+      radio.dropConnection();
+      await tester.pump(const Duration(seconds: 8));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(link.receivingAprs, isTrue);
+      await deliver('second fixture');
+      expect(setup.igateLastReject, isEmpty);
+      expect(radio.transmitted, hasLength(2));
+      expect(state.tnc.frames, isEmpty);
+      await setup.save(state.preferencesDao);
+      expect(state.preferencesDao.getBool('igateTwoWay'), isFalse);
+    } finally {
       state.dispose();
     }
   });

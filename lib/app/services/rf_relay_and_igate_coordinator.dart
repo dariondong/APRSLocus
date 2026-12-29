@@ -762,7 +762,9 @@ class RfRelayAndIgateCoordinator
       k10RadioCall != null;
 
   String? get _igateDownlinkSource {
-    if (_k10SessionIgateTwoWay == true && _k10SessionIgateReady) {
+    if (_k10SessionIgateTwoWay == true &&
+        _k10SessionIgateReady &&
+        _rfForwardReady(DeviceSources.k10)) {
       return DeviceSources.k10;
     }
     if (!_globalIgateEnabled || !_globalIgateTwoWay) return null;
@@ -832,12 +834,17 @@ class RfRelayAndIgateCoordinator
   @override
   void setIgateTwoWay(bool v) {
     if (v && !_ensureIgateConsent(() => setIgateTwoWay(true))) return;
-    if (_globalIgateEnabled || _k10SessionIgateTwoWay == null) {
-      igateTwoWay = v;
-      if (v) igateEnabled = true;
+    if (!v) {
+      igateTwoWay = false;
+      if (_k10SessionIgateTwoWay != null) _k10SessionIgateTwoWay = false;
+      _igateDownlinkEpoch++;
+    } else if (_k10SessionIgateTwoWay != null ||
+        (_k10OwnsRelay && _k10ForwardArmed)) {
+      _k10SessionIgateTwoWay = true;
+    } else {
+      igateEnabled = true;
+      igateTwoWay = true;
     }
-    if (_k10SessionIgateTwoWay != null) _k10SessionIgateTwoWay = v;
-    if (!v) _igateDownlinkEpoch++;
     _log(LogLevel.info, '网关', v ? '已启用双向网关（会向射频转递消息）' : '已关闭双向网关（仅 RF→IS）');
     _onPersist?.call();
     _notify();
