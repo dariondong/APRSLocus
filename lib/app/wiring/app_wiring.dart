@@ -646,6 +646,7 @@ class AppWiring {
       onConsentRevoked: (s) {
         if (s == ConsentScope.rf) linkOrchestrator.k10.stopAutoBeacon();
         if (s == ConsentScope.rf || s == ConsentScope.igate) {
+          rfRelayAndIgateCoordinator.discardK10SavedSetup();
           rfRelayAndIgateCoordinator.clearRfSession();
           rfRelayAndIgateCoordinator.igateEnabled = false;
           rfRelayAndIgateCoordinator.igateTwoWay = false;
@@ -828,7 +829,10 @@ class AppWiring {
       onFlushPendingTx: () => messagingCoordinator.flushPendingTx(),
       onClearPendingTx: () => messagingCoordinator.clearPendingTx(),
       onStopAllMsgResend: () => messagingCoordinator.stopAllMsgResend(),
-      onClearRfSession: () => rfRelayAndIgateCoordinator.clearRfSession(),
+      onClearRfSession: () {
+        rfRelayAndIgateCoordinator.endK10SetupSession();
+        rfRelayAndIgateCoordinator.clearRfSession();
+      },
       onRfSessionEnded: (src) => rfRelayAndIgateCoordinator.rfSessionEnded(src),
       onNoteRfTx: (raw) => rfRelayAndIgateCoordinator.noteRfTx(raw),
       onNoteK10Tx: (preview, {required kind, required info}) =>
@@ -838,6 +842,8 @@ class AppWiring {
       onRecordRfRelay: (ev) => rfRelayAndIgateCoordinator.recordRfRelay(ev),
       getRfEpoch: () => rfRelayAndIgateCoordinator.rfEpoch,
       onClearK10Acks: () => rfRelayAndIgateCoordinator.clearK10Acks(),
+      onK10MessageRouteChanged: (value) =>
+          rfRelayAndIgateCoordinator.setK10SetupMessageRoute(value),
       onClearIgateDedupe: () => rfRelayAndIgateCoordinator.clearIgateDedupe(),
       onClearHeard: _heard.clear,
     );
@@ -875,7 +881,7 @@ class AppWiring {
       isConnConnected: () => linkOrchestrator.connConnected,
       onSetConnUnverified: () => linkOrchestrator.setConnUnverified(),
       isResetting: () => _resetting,
-      isUserDisconnected: () => linkOrchestrator.userDisconnected,
+      isUserDisconnected: () => linkOrchestrator.k10UserDisconnected,
       isPermanentlyDown: (s) => linkOrchestrator.permanentlyDown(s),
       isConnectingAll: () => linkOrchestrator.connectingAll,
       dataSource: () => linkOrchestrator.dataSource,
@@ -933,11 +939,14 @@ class AppWiring {
       onGuardDeviceConnect: (s) => linkOrchestrator.guardDeviceConnect(s),
       onDeviceBoundBy: (id) => linkOrchestrator.deviceBoundBy(id),
       onSetLinkUp: (s, up) => linkOrchestrator.setLinkUp(s, up),
+      onAdoptK10Link: linkOrchestrator.adoptK10Link,
+      onBeginK10Connect: linkOrchestrator.beginK10Connect,
       onK10AprsLine: (line, {required rf, required source}) =>
           stationCoordinator.onAprsLine(line, rf: rf, source: source),
       onRefreshConnected: () => linkOrchestrator.refreshConnected(),
       onRefreshFilter: linkOrchestrator.refreshFilter,
       onPersist: _sectionPersist(() => rfRelayAndIgateCoordinator),
+      onPersistK10Setup: () => rfRelayAndIgateCoordinator.save(_prefWriter),
       onUpdateNotification: signals.updateNotification,
       onNotifyRx: signals.notifyRx,
       onReloadUi: uiSettingsRepository.reloadUi,
@@ -1567,7 +1576,14 @@ class AppWiring {
       });
       Future.delayed(const Duration(milliseconds: 1200), () {
         if (_disposed) return;
-        unawaited(beaconCoordinator.autoStartOnLaunch());
+        unawaited(() async {
+          await _waitInitialized();
+          if (_disposed || !gateRepository.oobeDone) return;
+          await beaconCoordinator.autoStartOnLaunch();
+          if (beaconCoordinator.autoStartMode > 0) {
+            await linkOrchestrator.connectK10OnLaunch();
+          }
+        }());
       });
     }
   }

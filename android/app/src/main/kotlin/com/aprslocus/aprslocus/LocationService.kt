@@ -468,13 +468,15 @@ class LocationService : Service() {
             }
         } catch (_: Exception) {}
         // 通知 Flutter 链路已通（证明服务活着）
-        LocationBus.emit(
-            mapOf(
-                "status" to if (keepAliveOnly) "模拟位置 · 后台保活已启动"
-                else "定位服务已启动，等待定位…"
+        if (!deviceOnlyForeground) {
+            LocationBus.emit(
+                mapOf(
+                    "status" to if (keepAliveOnly) "模拟位置 · 后台保活已启动"
+                    else "定位服务已启动，等待定位…"
+                )
             )
-        )
-        if (keepAliveOnly) {
+        }
+        if (keepAliveOnly || deviceOnlyForeground) {
             // 仅保活：不注册任何 provider 监听（无谓耗电），也不启动
             // "最后已知位置"轮询——位置完全由 Dart 侧的模拟坐标决定。
             stopLocationUpdates()
@@ -506,20 +508,42 @@ class LocationService : Service() {
      * microphone 类型，系统会要求此刻确实持有麦克风权限；反过来，只声明 location
      * 时后台录音会被拦截。所以按实际状态切换。
      */
+    private var deviceOnlyForeground = false
+
     private fun refreshForegroundType() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        try {
-            var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            if (audioActive) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            // 同上：connectedDevice 仅 API 34+ 声明
-            if (btActive && Build.VERSION.SDK_INT >= 34) {
-                type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            }
-            startForeground(NOTIFICATION_ID,
-                buildNotification(lastNotificationText, lastNotificationShort, lastCountdown), type)
+        val notification = try {
+            buildNotification(lastNotificationText, lastNotificationShort, lastCountdown)
         } catch (_: Exception) {
-            // 个别 ROM 不允许运行中重复声明类型；失败时保持原类型即可 ——
-            // 前台服务与 APRS 连接不受影响，最坏情况是后台录音被系统限制。
+            return
+        }
+        if (!startTypedForeground(notification) && deviceOnlyForeground && !btActive) {
+            stopSelf()
+        }
+    }
+
+    private fun startTypedForeground(notification: Notification): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val deviceType = if (btActive && Build.VERSION.SDK_INT >= 34) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        } else {
+            0
+        }
+        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or deviceType
+        if (audioActive) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        return try {
+            startForeground(NOTIFICATION_ID, notification, types)
+            deviceOnlyForeground = false
+            true
+        } catch (_: Exception) {
+            if (deviceType == 0) return false
+            try {
+                startForeground(NOTIFICATION_ID, notification, deviceType)
+                deviceOnlyForeground = true
+                true
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 
@@ -532,30 +556,13 @@ class LocationService : Service() {
      * 这个调用会抛 `SecurityException` —— 它在 `onStartCommand` 里没有人接，
      * 于是整个进程被系统干掉：用户看到的是「一打开应用就闪退」。
      *
-     * 所以逐级退让：先按当前能力声明类型，失败再退回不带类型的旧写法
-     * （旧写法在部分 ROM 上仍能起服务，只是拿不到后台定位/录音的豁免）。
-     * 两级都失败才返回 false，由调用方停掉自己并如实上报。
+     * 先声明正在使用的能力。定位声明失败时，仍可单独为蓝牙和 USB 保留 connectedDevice。
+     * 全部失败后沿用旧系统的启动方式，由调用方处理最终结果。
      *
      * @return 服务是否已经进入前台
      */
     private fun declareForeground(notification: Notification): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // 把当前已激活的能力一并声明：服务可能在蓝牙/音频已经在用之后才启动，
-            // 只声明 location 会让系统立刻限制蓝牙/麦克风访问。
-            var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            if (audioActive) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            // connectedDevice 是 API 34 才引入的类型：旧系统不认识这个位，
-            // 不能无条件传（有些 ROM 会直接抛异常导致服务起不来）。
-            if (btActive && Build.VERSION.SDK_INT >= 34) {
-                t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            }
-            try {
-                startForeground(NOTIFICATION_ID, notification, t)
-                return true
-            } catch (_: Exception) {
-                // 落到下面用不带类型的老写法再试一次
-            }
-        }
+        if (startTypedForeground(notification)) return true
         return try {
             startForeground(NOTIFICATION_ID, notification)
             true

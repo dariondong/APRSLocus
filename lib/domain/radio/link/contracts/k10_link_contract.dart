@@ -35,7 +35,7 @@ abstract class K10LinkContract implements Listenable {
 
   bool armAutoBeacon(K10AprsSnapshot snapshot, DateTime now);
 
-  void stopAutoBeacon({K10AprsFailure? failure});
+  void stopAutoBeacon({K10AprsFailure? failure, bool manual = false});
 
   Future<void> tickAutoBeacon(
     DateTime now, {

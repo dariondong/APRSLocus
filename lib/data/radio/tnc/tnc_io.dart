@@ -79,6 +79,15 @@ TncTransport createK10Transport() {
   }
 }
 
+Future<void> holdK10TransportForReconnect(
+  TncTransport transport,
+  bool hold,
+) async {
+  if (transport case TncAutoTransport(ble: final TncNativeBle ble)) {
+    await ble.holdForReconnect(hold);
+  }
+}
+
 Future<List<TncDevice>> listK10Devices(
   TncTransport transport, {
   bool usbOnly = false,
@@ -306,6 +315,16 @@ class TncNativeBle implements TncTransport, TncFrameWriteAcks {
   final EventChannel _ev;
   @override
   final bool wholeFrameWriteAcks;
+
+  Future<void> holdForReconnect(bool hold) async {
+    try {
+      await _ch.invokeMethod<void>('holdForReconnect', hold);
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+  }
 
   StreamSubscription<dynamic>? _sub;
   String? _connectedAddress;

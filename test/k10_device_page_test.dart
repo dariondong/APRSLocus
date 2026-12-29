@@ -19,6 +19,9 @@ class FakeK10DeviceRepository extends ChangeNotifier
   String k10Mode = 'radio';
 
   @override
+  void beginK10Connect() {}
+
+  @override
   void adoptK10Link(bool up) {}
 
   @override

@@ -336,7 +336,7 @@ class K10TxViewModel extends ViewModel<K10TxState> {
   }) {
     if (_disposed) return K10AutoBeaconOutcome.ignored;
     if (!enabled) {
-      _repo.k10.stopAutoBeacon();
+      _repo.k10.stopAutoBeacon(manual: true);
       _sync();
       return K10AutoBeaconOutcome.stopped;
     }

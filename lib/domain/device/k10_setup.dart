@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../model/device/k10_aprs_config.dart';
 import '../radio/k10/k10_aprs_tx.dart';
 import '../radio/k10/k10_aprs_types.dart';
@@ -49,9 +51,11 @@ class K10SetupRequest {
       mode == K10WorkMode.appBeacon ||
       (mode == K10WorkMode.allFeatures && automatic) ||
       (mode == K10WorkMode.radio && source == K10BeaconSource.phone);
-  bool get usesIgate => mode.isGate || (mode == K10WorkMode.allFeatures && withIgate);
+  bool get usesIgate =>
+      mode.isGate || (mode == K10WorkMode.allFeatures && withIgate);
   bool get twoWayIgate =>
-      mode == K10WorkMode.twoWayGate || (mode == K10WorkMode.allFeatures && withIgate);
+      mode == K10WorkMode.twoWayGate ||
+      (mode == K10WorkMode.allFeatures && withIgate);
 
   K10SetupRadioChanges radioChanges(K10AprsConfig before) {
     final edits = <K10AprsField, String>{
@@ -91,6 +95,152 @@ class K10SetupRadioChanges {
   const K10SetupRadioChanges(this.config, this.values);
   final K10AprsConfig config;
   final Map<K10AprsField, String> values;
+}
+
+class K10SavedSetup {
+  const K10SavedSetup._(
+    this.request,
+    this.device,
+    this.version,
+    this.radioSettings,
+    this.forwardCalls,
+    this.wideLimit,
+    this.routeMessages,
+  );
+
+  factory K10SavedSetup(
+    K10SetupRequest request,
+    (String, String) device,
+    K10AprsSnapshot? snapshot, {
+    required Set<String> forwardCalls,
+    required int wideLimit,
+  }) => K10SavedSetup._(
+    request,
+    device,
+    snapshot?.version,
+    snapshot == null ? null : _radioSettings(request, snapshot.config),
+    Set.unmodifiable(forwardCalls),
+    wideLimit,
+    true,
+  );
+
+  final K10SetupRequest request;
+  final (String, String) device;
+  final String? version;
+  final String? radioSettings;
+  final Set<String> forwardCalls;
+  final int wideLimit;
+  final bool routeMessages;
+
+  static String _radioSettings(K10SetupRequest request, K10AprsConfig config) {
+    final fixed =
+        request.mode == K10WorkMode.radio &&
+        request.source == K10BeaconSource.fixed;
+    final bytes = config.copyBytes();
+    return base64Encode([
+      for (final field in K10AprsField.values)
+        if (field != K10AprsField.messageId &&
+            (fixed ||
+                !const {
+                  K10AprsField.latitude,
+                  K10AprsField.longitude,
+                  K10AprsField.altitude,
+                }.contains(field)))
+          for (final offset in field.offsets) bytes[offset],
+    ]);
+  }
+
+  bool matchesRadio(K10AprsSnapshot snapshot) =>
+      version == snapshot.version &&
+      radioSettings == _radioSettings(request, snapshot.config);
+
+  K10SavedSetup withOptions({bool? automatic, bool? routeMessages}) =>
+      K10SavedSetup._(
+        K10SetupRequest(
+          request.mode,
+          automatic: automatic ?? request.automatic,
+          withIgate: request.withIgate,
+          source: request.source,
+          interval: request.interval,
+        ),
+        device,
+        version,
+        radioSettings,
+        forwardCalls,
+        wideLimit,
+        routeMessages ?? this.routeMessages,
+      );
+
+  String encode() => jsonEncode({
+    'mode': request.mode.name,
+    'device': [device.$1, device.$2],
+    'source': request.source.name,
+    'interval': request.interval,
+    'automatic': request.automatic,
+    'withIgate': request.withIgate,
+    'version': version,
+    'radioSettings': radioSettings,
+    'forwardCalls': forwardCalls.toList(),
+    'wideLimit': wideLimit,
+    'routeMessages': routeMessages,
+  });
+
+  static K10SavedSetup? decode(String? encoded) {
+    if (encoded == null) return null;
+    try {
+      final data = jsonDecode(encoded);
+      if (data is! Map) return null;
+      final mode = K10WorkMode.guided
+          .where((m) => m.name == data['mode'])
+          .firstOrNull;
+      final source = K10BeaconSource.values
+          .where((s) => s.name == data['source'])
+          .firstOrNull;
+      final device = data['device'];
+      final interval = data['interval'];
+      final automatic = data['automatic'] == true;
+      final wideLimit = data['wideLimit'];
+      if (mode == null ||
+          source == null ||
+          device is! List ||
+          device.length != 2 ||
+          !device.every((v) => v is String && v.isNotEmpty) ||
+          interval is! String ||
+          wideLimit is! int ||
+          wideLimit < 1 ||
+          wideLimit > 7) {
+        return null;
+      }
+      if (mode.sendsAppBeacon && automatic) {
+        final seconds = int.tryParse(interval.trim());
+        if (seconds == null || seconds < 30 || seconds > 3600) return null;
+      }
+      final request = K10SetupRequest(
+        mode,
+        source: source,
+        interval: interval,
+        automatic: automatic,
+        withIgate: data['withIgate'] == true,
+      );
+      final version = data['version'];
+      final radioSettings = data['radioSettings'];
+      final calls = data['forwardCalls'];
+      if (request.readsRadio &&
+          (version is! String || radioSettings is! String))
+        return null;
+      return K10SavedSetup._(
+        request,
+        (device[0] as String, device[1] as String),
+        version is String ? version : null,
+        radioSettings is String ? radioSettings : null,
+        calls is List ? Set.unmodifiable(calls.whereType<String>()) : const {},
+        wideLimit,
+        data['routeMessages'] != false,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 enum K10SetupProblem {

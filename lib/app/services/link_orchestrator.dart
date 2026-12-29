@@ -213,6 +213,7 @@ class LinkOrchestrator
     void Function(String event)? onRecordRfRelay,
     int Function()? getRfEpoch,
     VoidCallback? onClearK10Acks,
+    void Function(bool)? onK10MessageRouteChanged,
     VoidCallback? onClearIgateDedupe,
     VoidCallback? onClearHeard,
     InputHistoryStore? inputHistoryStore,
@@ -285,6 +286,7 @@ class LinkOrchestrator
        _onRecordRfRelay = onRecordRfRelay,
        _getRfEpoch = getRfEpoch,
        _onClearK10Acks = onClearK10Acks,
+       _onK10MessageRouteChanged = onK10MessageRouteChanged,
        _onClearIgateDedupe = onClearIgateDedupe,
        _onClearHeard = onClearHeard {
     _sourceRouter =
@@ -597,6 +599,7 @@ class LinkOrchestrator
   final void Function(String event)? _onRecordRfRelay;
   final int Function()? _getRfEpoch;
   final VoidCallback? _onClearK10Acks;
+  final void Function(bool)? _onK10MessageRouteChanged;
   final VoidCallback? _onClearIgateDedupe;
   final VoidCallback? _onClearHeard;
 
@@ -728,6 +731,8 @@ class LinkOrchestrator
   TncDevice? _k10ReconnectDevice;
   int _k10ReconnectAttempt = 0;
   bool _k10ReconnectWindowExpired = false;
+  bool _k10ConnectedSeparately = false;
+  bool get k10UserDisconnected => userDisconnected && !_k10ConnectedSeparately;
   TimerHandle? _keepaliveTimer;
   TimerHandle? _acnRetryTimer;
   bool _timersActive = false;
@@ -895,8 +900,9 @@ class LinkOrchestrator
     );
     _subs.add(
       k10.closedEvents.listen((_) {
-        if (k10.status == K10Status.idle) stopK10Reconnect();
+        if (k10.status == K10Status.idle) stopK10Reconnect(updateHold: false);
         _k10Service.onClosed();
+        _updateK10ReconnectHold();
       }),
     );
     k10.addListener(_onK10Changed);
@@ -924,6 +930,17 @@ class LinkOrchestrator
 
   void _onK10Changed() {
     if (_disposed) return;
+    final retryDevice = _k10ReconnectDevice;
+    if (!k10On ||
+        !k10.config.autoReconnect ||
+        (retryDevice != null && !_sameK10Device(retryDevice, k10.device))) {
+      stopK10Reconnect();
+    } else {
+      if (_k10ReconnectWindow == null && k10.status == K10Status.closed) {
+        _startK10Reconnect();
+      }
+      _updateK10ReconnectHold();
+    }
     if (usingK10) _refreshConnected();
     if (k10On) _notifyRx();
   }
@@ -1247,7 +1264,7 @@ class LinkOrchestrator
   bool get readOnlyMode => _sourceRouter.readOnlyMode;
 
   @override
-  bool get anyLinkUp => _sourceRouter.anyLinkUp;
+  bool get anyLinkUp => (k10On && k10.connected) || _sourceRouter.anyLinkUp;
 
   @override
   bool get multiSource => _sourceRouter.multiSource;
@@ -1449,8 +1466,21 @@ class LinkOrchestrator
 
   void adoptBoxLink(bool up) => _boxService.adoptBoxLink(up);
 
+  void beginK10Connect() {
+    _k10ConnectedSeparately = true;
+    stopK10Reconnect();
+  }
+
   void adoptK10Link(bool up) {
-    if (up) stopK10Reconnect();
+    if (up) {
+      _k10ConnectedSeparately = true;
+      stopK10Reconnect();
+    } else if (!k10On) {
+      _k10ConnectedSeparately = false;
+      stopK10Reconnect();
+    } else if (k10.status != K10Status.idle) {
+      _startK10Reconnect();
+    }
     if (!up) _onRfSessionEnded?.call(srcK10);
     _setLinkUp(srcK10, up);
     _notify();
@@ -1593,7 +1623,13 @@ class LinkOrchestrator
   void togglePosTx(String src) => _sourceRouter.togglePosTx(src);
 
   @override
-  void setTxMsgSource(String src) => _sourceRouter.setTxMsgSource(src);
+  void setTxMsgSource(String src) {
+    final previous = dataSourceMsg;
+    _sourceRouter.setTxMsgSource(src);
+    if (dataSourceMsg != previous) {
+      _onK10MessageRouteChanged?.call(dataSourceMsg == srcK10);
+    }
+  }
 
   @override
   List<Station> get myOtherSsidStations => _sourceRouter.myOtherSsidStations;
@@ -1963,8 +1999,10 @@ class LinkOrchestrator
       _setLinkUp(srcBox, box.connected);
     }
     if (k10On) {
+      stopK10Reconnect();
       await k10.restart();
       _setLinkUp(srcK10, k10.connected);
+      if (!k10.connected) _startK10Reconnect();
     }
     if (!aprsIsOn) {
       _notify();
@@ -1980,7 +2018,7 @@ class LinkOrchestrator
 
   @override
   Future<void> toggleConnect() async {
-    if (enabledSources.isEmpty) return;
+    if (enabledSources.isEmpty && !k10On) return;
     if (anyLinkUp) {
       plannedLinkChange(disconnecting: true);
       _reconnectAttempt = 0;
@@ -1991,6 +2029,7 @@ class LinkOrchestrator
       if (tncOn || isUp(srcTnc)) await tnc.disconnect();
       if (audioOn || isUp(srcAudio)) await audio.disconnect();
       if (pkwdwplOn || isUp(srcPkwdwpl)) await pkwdwpl.disconnect();
+      if (k10.connected || k10.connecting) await k10.disconnect();
       _linkUp.clear();
       _refreshConnected();
       setConnStatus(ConnPhase.manual);
@@ -2006,12 +2045,13 @@ class LinkOrchestrator
       markConnectNoServer();
       return;
     }
+    stopK10Reconnect();
     plannedLinkChange(disconnecting: false);
     await connectAll();
   }
 
   Future<void> connectAll({bool autoRetry = false}) async {
-    if (_connectingAll || enabledSources.isEmpty) return;
+    if (_connectingAll || (enabledSources.isEmpty && !k10On)) return;
     _connectingAll = true;
     try {
       if (aprsIsOn && !isUp(srcAprsIs)) await connectAprsIs();
@@ -2059,7 +2099,20 @@ class LinkOrchestrator
 
   Future<void> _connectK10({bool Function()? allowed}) async {
     await _k10Service.connect(allowed: allowed);
-    if (allowed == null && k10.connected) stopK10Reconnect();
+    if (allowed != null) return;
+    if (k10.connected) {
+      stopK10Reconnect();
+    } else if (!k10.connecting) {
+      _startK10Reconnect();
+    }
+  }
+
+  Future<void> connectK10OnLaunch() async {
+    if (_canRetryK10 &&
+        k10.device?.needsBaud == false &&
+        _k10ReconnectWindow == null) {
+      await _connectK10();
+    }
   }
 
   Future<void> _connectPkwdwpl() => _pkwdwplService.connect();
@@ -2124,6 +2177,7 @@ class LinkOrchestrator
     userDisconnected = disconnecting;
     _onSetBeaconArmed?.call(false);
     if (disconnecting) {
+      _k10ConnectedSeparately = false;
       stopK10Reconnect();
       _onClearRfSession?.call();
     }
@@ -2211,16 +2265,35 @@ class LinkOrchestrator
     });
   }
 
-  bool get _canRetryK10 =>
+  bool get _canKeepK10Connected =>
       !_disposed &&
       !_resetting &&
-      !userDisconnected &&
+      !k10UserDisconnected &&
+      _blacklistHit == null &&
+      !_versionBlocked &&
       k10On &&
-      k10.config.autoReconnect &&
-      !k10.connected &&
-      !_permanentlyDown(srcK10);
+      k10.config.autoReconnect;
 
-  void stopK10Reconnect() {
+  bool get _canRetryK10 =>
+      _canKeepK10Connected && !k10.connected && !_permanentlyDown(srcK10);
+
+  static bool _sameK10Device(TncDevice? a, TncDevice? b) =>
+      a?.id == b?.id && a?.kind == b?.kind;
+
+  void _updateK10ReconnectHold() {
+    final retryPending =
+        _k10ReconnectWindow != null &&
+        (k10.connecting || !_k10ReconnectWindowExpired);
+    k10.holdForReconnect(
+      _canKeepK10Connected &&
+          k10.device?.needsBaud == false &&
+          (k10.status == K10Status.connected ||
+              k10.rebootingAfterSave ||
+              retryPending),
+    );
+  }
+
+  void stopK10Reconnect({bool updateHold = true}) {
     _k10ReconnectTimer?.cancel();
     _k10ReconnectTimer = null;
     _k10ReconnectWindow?.cancel();
@@ -2230,12 +2303,15 @@ class LinkOrchestrator
     _k10StableConnection = null;
     _k10ReconnectDevice = null;
     _k10ReconnectAttempt = 0;
+    if (updateHold) _updateK10ReconnectHold();
   }
 
   void _startK10Reconnect() {
     if (!_canRetryK10) return;
     final device = k10.device;
-    if (!identical(device, _k10ReconnectDevice)) stopK10Reconnect();
+    if (!_sameK10Device(device, _k10ReconnectDevice)) {
+      stopK10Reconnect(updateHold: false);
+    }
     _k10ReconnectDevice = device;
     _k10StableConnection?.cancel();
     var window = _k10ReconnectWindow;
@@ -2245,16 +2321,18 @@ class LinkOrchestrator
         _k10ReconnectWindowExpired = true;
         _k10ReconnectTimer?.cancel();
         _k10ReconnectTimer = null;
+        _updateK10ReconnectHold();
       });
       _k10ReconnectWindow = window;
     }
+    _updateK10ReconnectHold();
     if (_k10ReconnectWindowExpired || _k10ReconnectTimer != null) return;
 
     bool eligible() =>
         identical(_k10ReconnectWindow, window) &&
         !_k10ReconnectWindowExpired &&
         _canRetryK10 &&
-        identical(k10.device, device);
+        _sameK10Device(k10.device, device);
 
     final seconds = [8, 16, 32][_k10ReconnectAttempt.clamp(0, 2)];
     _k10ReconnectTimer = _timers.once(Duration(seconds: seconds), () async {
@@ -2268,14 +2346,16 @@ class LinkOrchestrator
       }
       if (!identical(_k10ReconnectWindow, window)) return;
       _k10ReconnectTimer = null;
-      if (k10.connected && identical(k10.device, device)) {
+      if (k10.connected && _sameK10Device(k10.device, device)) {
         _k10StableConnection = _timers.once(const Duration(seconds: 35), () {
-          if (k10.connected && identical(k10.device, device)) {
+          if (k10.connected && _sameK10Device(k10.device, device)) {
             stopK10Reconnect();
           }
         });
       } else if (eligible()) {
         _startK10Reconnect();
+      } else if (!_k10ReconnectWindowExpired) {
+        stopK10Reconnect();
       }
     });
   }
@@ -2415,6 +2495,7 @@ class LinkOrchestrator
       lastFilter = '';
       _linkUp.clear();
       _sessionController.reset();
+      _k10ConnectedSeparately = false;
       connected = false;
       passcodeInvalid = false;
       igateIsVerified = false;

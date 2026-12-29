@@ -18,6 +18,7 @@ import '../../l10n/app_localizations_zh.dart';
 import '../../model/aprs_message.dart';
 import '../../model/consent.dart';
 import '../../model/device/k10_aprs_config.dart';
+import '../../model/device/k10_config.dart';
 import '../../model/device/pkwdwpl_config.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
@@ -143,11 +144,14 @@ class RfRelayAndIgateCoordinator
     Future<String?> Function(String src)? onGuardDeviceConnect,
     String? Function(String? deviceId)? onDeviceBoundBy,
     void Function(String src, bool up)? onSetLinkUp,
+    void Function(bool up)? onAdoptK10Link,
+    VoidCallback? onBeginK10Connect,
     void Function(String line, {required bool rf, required String source})?
     onK10AprsLine,
     VoidCallback? onRefreshConnected,
     VoidCallback? onRefreshFilter,
     VoidCallback? onPersist,
+    Future<void> Function()? onPersistK10Setup,
     VoidCallback? onUpdateNotification,
     VoidCallback? onNotifyRx,
     VoidCallback? onReloadUi,
@@ -226,10 +230,13 @@ class RfRelayAndIgateCoordinator
        _onGuardDeviceConnect = onGuardDeviceConnect,
        _onDeviceBoundBy = onDeviceBoundBy,
        _onSetLinkUp = onSetLinkUp,
+       _onAdoptK10Link = onAdoptK10Link,
+       _onBeginK10Connect = onBeginK10Connect,
        _onK10AprsLine = onK10AprsLine,
        _onRefreshConnected = onRefreshConnected,
        _onRefreshFilter = onRefreshFilter,
        _onPersist = onPersist,
+       _onPersistK10Setup = onPersistK10Setup,
        _onUpdateNotification = onUpdateNotification,
        _onNotifyRx = onNotifyRx,
        _onReloadUi = onReloadUi,
@@ -237,7 +244,8 @@ class RfRelayAndIgateCoordinator
        _l10n = l10n,
        _isAppInBackground = isAppInBackground,
        _onShowMessageNotification = onShowMessageNotification {
-    this.k10.addListener(_notify);
+    this.k10.addListener(_onK10Changed);
+    this.k10.onManualAutoBeaconStopped = _rememberK10AutoBeaconOff;
     if (wireK10OnInit) {
       wireK10();
     }
@@ -329,11 +337,14 @@ class RfRelayAndIgateCoordinator
   final Future<String?> Function(String src)? _onGuardDeviceConnect;
   final String? Function(String? deviceId)? _onDeviceBoundBy;
   final void Function(String src, bool up)? _onSetLinkUp;
+  final void Function(bool up)? _onAdoptK10Link;
+  final VoidCallback? _onBeginK10Connect;
   final void Function(String line, {required bool rf, required String source})?
   _onK10AprsLine;
   final VoidCallback? _onRefreshConnected;
   final VoidCallback? _onRefreshFilter;
   final VoidCallback? _onPersist;
+  final Future<void> Function()? _onPersistK10Setup;
   final VoidCallback? _onUpdateNotification;
   final VoidCallback? _onNotifyRx;
   final VoidCallback? _onReloadUi;
@@ -350,14 +361,36 @@ class RfRelayAndIgateCoordinator
 
   @override
   bool rfDigipeater = false;
-  @override
-  int rfWideLimit = 1;
   String? _rfRelaySource;
+  bool _k10OwnsRelay = false;
+  int _rfWideLimit = 1;
+  int _k10WideLimit = 1;
+  Set<String> _rfForwardCalls = {};
+  Set<String> _k10ForwardCalls = {};
+  @override
+  int get rfWideLimit => _k10OwnsRelay ? _k10WideLimit : _rfWideLimit;
+  set rfWideLimit(int value) {
+    if (_k10OwnsRelay) {
+      _k10WideLimit = value;
+    } else {
+      _rfWideLimit = value;
+    }
+  }
+
   bool _k10AutoRfAck = false;
   @override
   bool rfFeedbackEnabled = false;
   @override
-  Set<String> rfForwardCalls = {};
+  Set<String> get rfForwardCalls =>
+      _k10OwnsRelay ? _k10ForwardCalls : _rfForwardCalls;
+  set rfForwardCalls(Set<String> value) {
+    if (_k10OwnsRelay) {
+      _k10ForwardCalls = value;
+    } else {
+      _rfForwardCalls = value;
+    }
+  }
+
   @override
   RfStatus rfFeedback = RfStatus.idle;
   @override
@@ -389,10 +422,20 @@ class RfRelayAndIgateCoordinator
   String? _rfAckLocal;
   DateTime? _rfAckAt;
 
+  bool _globalIgateEnabled = false;
+  bool _globalIgateTwoWay = false;
+  bool? _k10SessionIgateTwoWay;
+
   @override
-  bool igateEnabled = false;
+  bool get igateEnabled => _globalIgateEnabled || _k10SessionIgateTwoWay != null;
+  set igateEnabled(bool value) {
+    _globalIgateEnabled = value;
+    if (!value) _k10SessionIgateTwoWay = null;
+  }
+
   @override
-  bool igateTwoWay = false;
+  bool get igateTwoWay => _globalIgateTwoWay || _k10SessionIgateTwoWay == true;
+  set igateTwoWay(bool value) => _globalIgateTwoWay = value;
   @override
   bool igateAllowOwn = false;
   @override
@@ -431,9 +474,12 @@ class RfRelayAndIgateCoordinator
 
   K10WorkMode _k10WorkMode = K10WorkMode.custom;
   bool _k10SetupBusy = false;
-  bool _k10GuidedGate = false;
-  ({K10WorkMode mode, (String, String) device, K10BeaconSource source})?
-      _lastK10Setup;
+  K10SavedSetup? _lastK10Setup;
+  bool _k10SetupStarted = false;
+  bool _k10ResumeAutoBeacon = false;
+  int? _k10SetupSession;
+  int? _k10SetupRetrySession;
+  TimerHandle? _k10RestoreTimer;
   final _k10RestartPending = <(String, String)>{};
   bool _k10GlobalTxArmed = false;
   String? _k10PreviousPos;
@@ -502,14 +548,19 @@ class RfRelayAndIgateCoordinator
     'k10Mode',
     'k10AutoFeed',
     'k10AutoIntervalSec',
+    'k10SetupJson',
   };
 
   @override
   Future<void> load(PrefReader prefs) async {
-    igateEnabled = prefs.getBool('igateEnabled') ?? igateEnabled;
-    igateTwoWay = prefs.getBool('igateTwoWay') ?? igateTwoWay;
+    final legacyK10Gate = prefs.getBool('k10IgateNeedsRadioIdentity') == true;
+    _globalIgateEnabled = !legacyK10Gate &&
+        (prefs.getBool('igateEnabled') ?? _globalIgateEnabled);
+    _globalIgateTwoWay = _globalIgateEnabled &&
+        (prefs.getBool('igateTwoWay') ?? _globalIgateTwoWay);
     igateAllowOwn = prefs.getBool('igateAllowOwn') ?? igateAllowOwn;
-    _k10GuidedGate = prefs.getBool('k10IgateNeedsRadioIdentity') ?? false;
+    _lastK10Setup = K10SavedSetup.decode(prefs.getString('k10SetupJson'));
+    endK10SetupSession();
     k10AutoFollow = prefs.getBool('k10AutoFollow') ?? k10AutoFollow;
     final mode = prefs.getString('k10Mode');
     k10Mode = mode == 'app' ? 'app' : 'radio';
@@ -528,21 +579,27 @@ class RfRelayAndIgateCoordinator
     await writer.setString('k10Mode', k10Mode);
     await writer.setBool('k10AutoFeed', k10AutoFeed);
     await writer.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
-    await writer.setBool('igateEnabled', igateEnabled);
-    await writer.setBool('igateTwoWay', igateTwoWay);
+    await writer.setBool('igateEnabled', _globalIgateEnabled);
+    await writer.setBool('igateTwoWay', _globalIgateTwoWay);
     await writer.setBool('igateAllowOwn', igateAllowOwn);
-    await writer.setBool('k10IgateNeedsRadioIdentity', _k10GuidedGate);
+    await writer.remove('k10IgateNeedsRadioIdentity');
+    final setup = _lastK10Setup;
+    if (setup == null) {
+      await writer.remove('k10SetupJson');
+    } else {
+      await writer.setString('k10SetupJson', setup.encode());
+    }
   }
 
   @override
   Future<void> resetToDefaults() async {
+    endK10SetupSession();
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
     k10Mode = 'radio';
     k10AutoFeed = true;
     igateEnabled = false;
     igateTwoWay = false;
-    _k10GuidedGate = false;
     _lastK10Setup = null;
     igateAllowOwn = false;
     _k10WorkMode = K10WorkMode.custom;
@@ -550,10 +607,11 @@ class RfRelayAndIgateCoordinator
   }
 
   @override
-  String get rfRelaySource =>
-      _rfRelaySource ??
-      _activeRfSource?.call() ??
-      (_k10RfReady ? DeviceSources.k10 : DeviceSources.tnc);
+  String get rfRelaySource => _k10OwnsRelay
+      ? DeviceSources.k10
+      : _rfRelaySource ??
+          _activeRfSource?.call() ??
+          (_k10RfReady ? DeviceSources.k10 : DeviceSources.tnc);
 
   String rfFeedbackText(AppLocalizations s) =>
       _rfStatusText(s, rfFeedback, _rfFeedbackGate);
@@ -604,10 +662,12 @@ class RfRelayAndIgateCoordinator
           DeviceSources.audio,
           DeviceSources.k10,
         ].contains(source) ||
-        _rfRelaySource == source) {
+        (!_k10OwnsRelay && _rfRelaySource == source)) {
       return;
     }
+    discardK10SavedSetup();
     clearRfSession();
+    endK10SetupSession();
     _k10WorkMode = K10WorkMode.custom;
     _rfRelaySource = source;
     _notify();
@@ -621,7 +681,7 @@ class RfRelayAndIgateCoordinator
     Set<String>? calls,
     int? wideLimit,
   }) {
-    _rfRelaySource ??= rfRelaySource;
+    if (!_k10OwnsRelay) _rfRelaySource ??= rfRelaySource;
     final epoch = _rfEpoch;
     final source = rfRelaySource;
     void resume() {
@@ -646,6 +706,10 @@ class RfRelayAndIgateCoordinator
             '0') {
       _recordRfRelay('native-auto-reply-on');
       return;
+    }
+    if (source == DeviceSources.k10 &&
+        (digi != null || ack != null || calls != null || wideLimit != null)) {
+      discardK10SavedSetup();
     }
     _rfEpoch++;
     _clearK10Acks();
@@ -681,10 +745,7 @@ class RfRelayAndIgateCoordinator
   }
 
   @override
-  bool get rfRelayReady =>
-      _rfSourceReady(rfRelaySource) &&
-      _consent(ConsentScope.igate) &&
-      (rfRelaySource != DeviceSources.k10 || _k10ForwardArmed);
+  bool get rfRelayReady => _rfForwardReady(rfRelaySource);
 
   bool get igateReady => _tncOn || _audioOn || k10On || _pkwdwplOn;
 
@@ -694,14 +755,31 @@ class RfRelayAndIgateCoordinator
       _rxSourceUp(DeviceSources.k10) ||
       (_pkwdwplOn && _linkUp(DeviceSources.pkwdwpl));
 
+  bool get _k10SessionIgateReady =>
+      _k10SessionIgateTwoWay != null &&
+      _k10WorkMode != K10WorkMode.custom &&
+      _rxSourceUp(DeviceSources.k10) &&
+      k10RadioCall != null;
+
+  String? get _igateDownlinkSource {
+    if (_k10SessionIgateTwoWay == true &&
+        _k10SessionIgateReady &&
+        _rfForwardReady(DeviceSources.k10)) {
+      return DeviceSources.k10;
+    }
+    if (!_globalIgateEnabled || !_globalIgateTwoWay) return null;
+    return _k10OwnsRelay
+        ? _rfRelaySource ?? _activeRfSource?.call() ?? DeviceSources.tnc
+        : rfRelaySource;
+  }
+
   bool _rxSourceUp(String source) => source == DeviceSources.k10
       ? k10On && k10.receivingAprs
       : _linkUp(source);
 
   @override
   bool get igateActive =>
-      igateEnabled &&
-      igateRfUp &&
+      ((_globalIgateEnabled && igateRfUp) || _k10SessionIgateReady) &&
       _linkUp(DeviceSources.aprsIs) &&
       igateIsVerified &&
       !_passcodeInvalid &&
@@ -726,7 +804,6 @@ class RfRelayAndIgateCoordinator
   @override
   void setIgateEnabled(bool v) {
     if (v && !_ensureIgateConsent(() => setIgateEnabled(true))) return;
-    if (v != igateEnabled) _k10GuidedGate = false;
     igateEnabled = v;
     if (!v) _igateDownlinkEpoch++;
     if (!v) igateTwoWay = false;
@@ -757,9 +834,18 @@ class RfRelayAndIgateCoordinator
   @override
   void setIgateTwoWay(bool v) {
     if (v && !_ensureIgateConsent(() => setIgateTwoWay(true))) return;
-    igateTwoWay = v;
-    if (!v) _igateDownlinkEpoch++;
-    if (v && !igateEnabled) igateEnabled = true;
+    if (!v) {
+      igateTwoWay = false;
+      if (_k10SessionIgateTwoWay != null) _k10SessionIgateTwoWay = false;
+      _igateDownlinkEpoch++;
+    } else if (_k10SessionIgateTwoWay != null ||
+        (_k10OwnsRelay && _k10ForwardArmed) ||
+        _startedK10Setup?.request.mode.forwardsRf == true) {
+      _k10SessionIgateTwoWay = true;
+    } else {
+      igateEnabled = true;
+      igateTwoWay = true;
+    }
     _log(LogLevel.info, '网关', v ? '已启用双向网关（会向射频转递消息）' : '已关闭双向网关（仅 RF→IS）');
     _onPersist?.call();
     _notify();
@@ -835,7 +921,8 @@ class RfRelayAndIgateCoordinator
   bool gateRfToIsLine(String line, {String? source}) {
     if (_disposed || !igateRfUp) return false;
     igateRfSeen++;
-    if (!igateEnabled ||
+    if (!(_globalIgateEnabled ||
+            (source == DeviceSources.k10 && _k10SessionIgateReady)) ||
         !_linkUp(DeviceSources.aprsIs) ||
         !_consent(ConsentScope.igate) ||
         !_consent(ConsentScope.rf)) {
@@ -846,10 +933,6 @@ class RfRelayAndIgateCoordinator
       return false;
     }
     final radioCall = source == DeviceSources.k10 ? k10RadioCall : null;
-    if (_k10GuidedGate && source == DeviceSources.k10 && radioCall == null) {
-      igateLastRfReject = 'no-rf-link';
-      return false;
-    }
     final d = Igate.toIs(
       tnc2: line,
       myFullCall: _call,
@@ -884,7 +967,8 @@ class RfRelayAndIgateCoordinator
     final out = Igate.toIsLine(
       tnc2: line,
       myFullCall: _call,
-      twoWay: igateTwoWay && rfRelayReady && source == rfRelaySource,
+      twoWay: source != null &&
+          source == _igateDownlinkSource && _rfForwardReady(source),
     );
     if (out == null) return false;
     final key = Igate.dedupeKey(out);
@@ -933,13 +1017,18 @@ class RfRelayAndIgateCoordinator
         !_consent(ConsentScope.igate)) {
       return;
     }
-    final source = rfRelaySource;
-    if (!rfRelayReady) {
+    final source = _igateDownlinkSource;
+    if (source == null || !_rfForwardReady(source)) {
       igateLastReject = 'no-rf-link';
       return;
     }
     _gatePacket(line, source);
   }
+
+  bool _rfForwardReady(String source) =>
+      _rfSourceReady(source) &&
+      (source != DeviceSources.k10 || _k10ForwardArmed) &&
+      _consent(ConsentScope.igate);
 
   @override
   void handleServerLine(
@@ -1201,18 +1290,25 @@ class RfRelayAndIgateCoordinator
     return gap > 15 ? gap : 15;
   }
 
-  void clearRfSession({bool preserveRfPolicy = false}) {
-    _k10WorkMode = K10WorkMode.custom;
-    disarmK10Global();
-    _clearK10Acks();
+  void clearRfSession({
+    bool preserveRfPolicy = false,
+    bool preserveK10 = false,
+  }) {
+    if (!preserveK10) {
+      _k10WorkMode = K10WorkMode.custom;
+      disarmK10Global();
+      _clearK10Acks();
+      _k10ForwardArmed = _k10AutoRfAck = false;
+    }
     rfRelayCounts.clear();
     rfRelayLastDecision = '';
-    rfDigipeater = _k10AutoRfAck = rfFeedbackEnabled = false;
-    _k10ForwardArmed = false;
+    rfDigipeater = false;
+    if (!preserveK10) rfFeedbackEnabled = false;
     if (!preserveRfPolicy) {
       rfForwardCalls = {};
       rfWideLimit = 1;
     }
+    if (!preserveK10) _k10OwnsRelay = false;
     _rfHeard.clear();
     _rfRelayDedupe.clear();
     _lastRfRelay.clear();
@@ -1239,7 +1335,13 @@ class RfRelayAndIgateCoordinator
     }
     _rfHeard.remove(source);
     if (rfRelaySource == source) {
-      clearRfSession(preserveRfPolicy: _k10SetupBusy && source == DeviceSources.k10);
+      clearRfSession(
+        preserveRfPolicy: _k10SetupBusy && source == DeviceSources.k10,
+        preserveK10:
+            source != DeviceSources.k10 &&
+            _lastK10Setup != null &&
+            _k10WorkMode != K10WorkMode.custom,
+      );
     } else {
       _rfEpoch++;
     }
@@ -1376,6 +1478,10 @@ class RfRelayAndIgateCoordinator
   }
 
   void _gatePacket(String line, String source, {String? associatedRecipient}) {
+    Set<String> forwardCalls() =>
+        source == DeviceSources.k10 && _k10OwnsRelay
+            ? _k10ForwardCalls
+            : _rfForwardCalls;
     final heard = _rfHeard[source]?.active() ?? <String>{};
     final src = RfRelay.source(line);
     final local = _rfCallFor(source);
@@ -1401,7 +1507,7 @@ class RfRelayAndIgateCoordinator
     String? recipient = associatedRecipient;
     if (position) {
       if (recipient == null &&
-          (!rfForwardCalls.contains(src) || heard.isEmpty)) {
+          (!forwardCalls().contains(src) || heard.isEmpty)) {
         reject('position-not-allowed');
         return;
       }
@@ -1453,7 +1559,7 @@ class RfRelayAndIgateCoordinator
       }
       if (position &&
           target == null &&
-          (!rfForwardCalls.contains(src) ||
+          (!forwardCalls().contains(src) ||
               (current?.active().isEmpty ?? true))) {
         return false;
       }
@@ -1465,11 +1571,9 @@ class RfRelayAndIgateCoordinator
       key,
       source,
       () =>
-          igateEnabled &&
-          igateTwoWay &&
+          _igateDownlinkSource == source &&
           igateIsVerified &&
           !_passcodeInvalid &&
-          rfRelaySource == source &&
           _consent(ConsentScope.igate) &&
           (source != DeviceSources.k10 || _k10ForwardArmed) &&
           stillEligible(),
@@ -1616,9 +1720,22 @@ class RfRelayAndIgateCoordinator
   String? deviceBoundBy(String? deviceId) => _onDeviceBoundBy?.call(deviceId);
 
   @override
+  void beginK10Connect() {
+    stopK10Reconnect();
+    _onBeginK10Connect?.call();
+  }
+
+  @override
   void adoptK10Link(bool up) {
-    if (up) stopK10Reconnect();
+    if (_onAdoptK10Link case final adopt?) {
+      adopt(up);
+      _scheduleK10SetupRestore();
+      _notify();
+      return;
+    }
+    if (up || !k10On) stopK10Reconnect();
     if (!up) rfSessionEnded(DeviceSources.k10);
+    if (!up && canRetryK10) startK10Reconnect();
     _onSetLinkUp?.call(DeviceSources.k10, up);
     _notify();
     _onUpdateNotification?.call();
@@ -1627,7 +1744,9 @@ class RfRelayAndIgateCoordinator
   @override
   void armK10Forwarding(bool enabled) {
     if (!enabled) {
+      discardK10SavedSetup();
       rfSessionEnded(DeviceSources.k10);
+      endK10SetupSession();
       _k10ForwardArmed = false;
       _notify();
       return;
@@ -1761,6 +1880,7 @@ class RfRelayAndIgateCoordinator
     if (_k10WorkMode == K10WorkMode.radio) _k10WorkMode = K10WorkMode.custom;
     rfFeedbackEnabled = true;
     _routeK10Messages();
+    setK10SetupMessageRoute(true);
     _onSetLinkUp?.call(DeviceSources.k10, k10.connected);
     _onRefreshConnected?.call();
     _onRefreshFilter?.call();
@@ -1784,19 +1904,40 @@ class RfRelayAndIgateCoordinator
   @override
   bool get k10SetupBusy => _k10SetupBusy;
 
+  void setK10SetupMessageRoute(bool useK10) {
+    final setup = _lastK10Setup;
+    if (setup == null ||
+        setup.device != _k10SetupPeer ||
+        !setup.request.mode.sendsMessages ||
+        setup.routeMessages == useK10) {
+      return;
+    }
+    _updateK10SavedOptions(setup.withOptions(routeMessages: useK10));
+  }
+
+  void _updateK10SavedOptions(K10SavedSetup setup) {
+    _lastK10Setup = setup;
+    if (_k10WorkMode == K10WorkMode.custom) {
+      _k10SetupSession = null;
+      _scheduleK10SetupRestore();
+    }
+    _onPersist?.call();
+  }
+
   @override
   K10WorkMode get k10TopologyMode {
     if (_k10WorkMode != K10WorkMode.custom) return _k10WorkMode;
     final last = _lastK10Setup;
     return last != null && last.device == _k10SetupPeer
-        ? last.mode : K10WorkMode.custom;
+        ? last.request.mode
+        : K10WorkMode.custom;
   }
 
   @override
   K10BeaconSource? get k10TopologyBeaconSource {
     final last = _lastK10Setup;
     return K10BeaconSource.fromConfig(k10.aprsSettings.lastSnapshot?.config) ??
-        (last?.device == _k10SetupPeer ? last?.source : null);
+        (last?.device == _k10SetupPeer ? last?.request.source : null);
   }
 
   @override
@@ -1806,15 +1947,17 @@ class RfRelayAndIgateCoordinator
     K10WorkMode.appBeacon => _k10RfReady,
     K10WorkMode.offlineDigi => rfRelayReady && rfDigipeater,
     K10WorkMode.offlineAck => rfRelayReady && _k10AutoRfAck,
-    K10WorkMode.allFeatures => k10GlobalTxReady &&
-        _curDataSourceMsg == DeviceSources.k10 &&
+    K10WorkMode.allFeatures =>
+        (_lastK10Setup?.routeMessages == false ||
+            (k10GlobalTxReady && _curDataSourceMsg == DeviceSources.k10)) &&
         rfRelaySource == DeviceSources.k10 &&
         rfRelayReady && rfDigipeater && _k10AutoRfAck,
-    K10WorkMode.receiveGate => igateActive && k10RadioCall != null,
-    K10WorkMode.twoWayGate => igateActive && igateTwoWay && rfRelayReady,
+    K10WorkMode.receiveGate => igateActive && _k10SessionIgateReady,
+    K10WorkMode.twoWayGate => igateActive &&
+        _k10SessionIgateReady && _k10SessionIgateTwoWay == true && rfRelayReady,
     K10WorkMode.radio => (int.tryParse(k10.aprsSettings.lastSnapshot?.config
           .value(K10AprsField.interval) ?? '') ?? 0) > 0,
-    _ => false,
+    _ => k10TopologyMode == K10WorkMode.receive,
   };
 
   @override
@@ -1894,19 +2037,25 @@ class RfRelayAndIgateCoordinator
         throw const K10SetupError(K10SetupProblem.invalidValue,
             field: K10AprsField.interval);
       }
-      if (beaconEnabled && rfBeaconEnabled &&
-          ((usingRf && _curDataSource != DeviceSources.k10) ||
-              _curPosTxExtra.any((source) =>
-                  source == DeviceSources.tnc || source == DeviceSources.audio))) {
+      if (_otherRfBeaconEnabled) {
         throw const K10SetupError(K10SetupProblem.duplicateBeacon);
       }
     }
   }
 
+  bool get _otherRfBeaconEnabled =>
+      beaconEnabled &&
+      rfBeaconEnabled &&
+      ((usingRf && _curDataSource != DeviceSources.k10) ||
+          _curPosTxExtra.any(
+            (source) =>
+                source == DeviceSources.tnc || source == DeviceSources.audio,
+          ));
+
   void _checkK10SetupTxConfig(K10SetupRequest request, K10AprsConfig config) {
     if (!request.mode.appTransmits) return;
     try {
-      if (request.mode.sendsAppBeacon && request.needsPosition) {
+      if (request.mode.sendsAppBeacon && k10SetupPositionReady) {
         K10AprsTx.beacon(config, myLat!, myLng!, ambiguity: beaconAmbiguity);
       } else {
         K10AprsTx.raw(config, '>TEST');
@@ -1962,7 +2111,7 @@ class RfRelayAndIgateCoordinator
           (_k10GlobalTxArmed || k10.autoBeaconEnabled || _k10ForwardArmed ||
               _curDataSource == DeviceSources.k10 ||
               _curDataSourceMsg == DeviceSources.k10 ||
-              (_rfRelaySource == DeviceSources.k10 && igateEnabled)),
+              _k10SessionIgateTwoWay != null),
       snapshot: snapshot,
       changes: changes,
       requiresRestart: changes.isNotEmpty ||
@@ -2103,6 +2252,26 @@ class RfRelayAndIgateCoordinator
       if (snapshot != null) _checkK10SetupTxConfig(plan.request, snapshot.config);
       progress(K10SetupStep.applying);
       _activateK10Setup(plan.request, snapshot);
+      _lastK10Setup = K10SavedSetup(
+        plan.request,
+        peer,
+        snapshot,
+        forwardCalls: rfForwardCalls,
+        wideLimit: rfWideLimit,
+      );
+      _k10SetupStarted = true;
+      _k10SetupSession = k10.connectionSession;
+      if (_onPersistK10Setup case final persist?) {
+        try {
+          await persist();
+        } catch (error) {
+          _onPersist?.call();
+          _log(LogLevel.warn, 'K10', 'APRS setup save: $error');
+          throw const K10SetupError(K10SetupProblem.communication);
+        }
+      } else {
+        _onPersist?.call();
+      }
     } finally {
       _k10SetupBusy = false;
       _notify();
@@ -2169,18 +2338,31 @@ class RfRelayAndIgateCoordinator
     }
   }
 
-  void _activateK10Setup(K10SetupRequest request, K10AprsSnapshot? snapshot) {
+  void _activateK10Setup(
+    K10SetupRequest request,
+    K10AprsSnapshot? snapshot, {
+    bool restoring = false,
+    bool routeMessages = true,
+  }) {
     final mode = request.mode;
-    final sharedRf = request.usesIgate || mode.forwardsRf;
-    final ownedRf = _rfRelaySource == DeviceSources.k10;
+    final armAutoBeacon = restoring ? _k10ResumeAutoBeacon : request.automatic;
+    if (!restoring) {
+      _k10SessionIgateTwoWay = request.usesIgate ? request.twoWayIgate : null;
+    }
+    final sharedRf = _k10SessionIgateTwoWay != null || mode.forwardsRf;
+    final saved = restoring ? _lastK10Setup : null;
+    final calls = saved?.forwardCalls ?? rfForwardCalls;
+    final wideLimit = saved?.wideLimit ?? rfWideLimit;
+    final ownedRf = _k10OwnsRelay || _rfRelaySource == DeviceSources.k10;
     if (sharedRf || ownedRf) {
       clearRfSession(preserveRfPolicy: true);
       _igateDedupe.clear();
       _heard.clear();
-      igateEnabled = request.usesIgate;
-      _k10GuidedGate = request.usesIgate;
-      igateTwoWay = request.twoWayIgate;
-      _rfRelaySource = sharedRf ? DeviceSources.k10 : null;
+      _k10OwnsRelay = sharedRf;
+      if (sharedRf) {
+        rfForwardCalls = Set.of(calls);
+        rfWideLimit = wideLimit;
+      }
     } else {
       _clearK10Acks();
     }
@@ -2193,28 +2375,161 @@ class RfRelayAndIgateCoordinator
     _k10ForwardArmed = mode.forwardsRf;
     if (mode.digipeats) rfDigipeater = true;
     _k10AutoRfAck = mode.repliesToMessages;
-    if (mode.sendsMessages) {
+    if (mode.sendsMessages && routeMessages) {
       rfFeedbackEnabled = true;
       _routeK10Messages();
     }
     if (mode.sendsAppBeacon) {
-      if (request.automatic) {
+      if (!restoring && request.automatic) {
         k10AutoFollow = false;
         k10AutoIntervalSec = int.parse(request.interval.trim());
-        if (!k10.armAutoBeacon(snapshot!, _clock.now())) {
-          throw const K10SetupError(K10SetupProblem.stale);
-        }
+      }
+      if (armAutoBeacon && !k10.armAutoBeacon(snapshot!, _clock.now())) {
+        throw const K10SetupError(K10SetupProblem.stale);
       }
       rfFeedbackEnabled = true;
     }
     _k10WorkMode = mode;
-    _lastK10Setup = (mode: mode, device: _k10SetupPeer!, source: request.source);
+    _k10ResumeAutoBeacon = mode.sendsAppBeacon && k10.autoBeaconEnabled;
     _onSetLinkUp?.call(DeviceSources.k10, k10.connected);
     _onRefreshConnected?.call();
     _onRefreshFilter?.call();
-    _onPersist?.call();
     _notify();
     _onUpdateNotification?.call();
+  }
+
+  void _onK10Changed() {
+    if (!k10On ||
+        (_k10SetupStarted && _lastK10Setup?.device != _k10SetupPeer) ||
+        (k10.status == K10Status.idle && !k10.rebootingAfterSave)) {
+      endK10SetupSession();
+    } else if (k10.receivingAprs && _k10WorkMode.sendsAppBeacon) {
+      _k10ResumeAutoBeacon = k10.autoBeaconEnabled;
+    }
+    _scheduleK10SetupRestore();
+    _notify();
+  }
+
+  void _scheduleK10SetupRestore({
+    Duration delay = const Duration(milliseconds: 300),
+  }) {
+    final setup = _lastK10Setup;
+    if (setup == null ||
+        _k10RestoreTimer != null ||
+        !_canRestoreK10Setup(setup) ||
+        _k10SetupSession == k10.connectionSession) {
+      return;
+    }
+    _k10RestoreTimer = _timers.once(delay, () {
+      _k10RestoreTimer = null;
+      unawaited(_restoreK10Setup(setup));
+    });
+  }
+
+  K10SavedSetup? get _startedK10Setup {
+    final setup = _lastK10Setup;
+    if (!_k10SetupStarted || !k10On || setup?.device != _k10SetupPeer) {
+      return null;
+    }
+    return setup;
+  }
+
+  bool _canRestoreK10Setup(K10SavedSetup setup) {
+    final request = setup.request;
+    return !_disposed &&
+        identical(setup, _startedK10Setup) &&
+        k10.receivingAprs &&
+        !(_isUserDisconnected?.call() ?? false) &&
+        !(_isResetting?.call() ?? false) &&
+        !_k10SetupBusy &&
+        !k10.historyBusy &&
+        !k10.aprsSettings.busy &&
+        (request.mode == K10WorkMode.receive ||
+            (!_blacklistBlocked && _consent(ConsentScope.rf))) &&
+        (!(_k10SessionIgateTwoWay != null || request.mode.forwardsRf) ||
+            _consent(ConsentScope.igate));
+  }
+
+  Future<void> _restoreK10Setup(K10SavedSetup setup) async {
+    final session = k10.connectionSession;
+    if (!_canRestoreK10Setup(setup) || _k10SetupSession == session) return;
+    _k10SetupSession = session;
+    final request = setup.request;
+    final cps = k10.aprsSettings;
+    try {
+      K10AprsSnapshot? snapshot;
+      if (request.readsRadio) {
+        snapshot = await cps.read(reuseUnchanged: true);
+        if (!identical(setup, _lastK10Setup)) {
+          _scheduleK10SetupRestore();
+          return;
+        }
+        if (!_canRestoreK10Setup(setup) ||
+            k10.connectionSession != session ||
+            !cps.isCurrent(snapshot) ||
+            !identical(snapshot, cps.lastSnapshot))
+          return;
+        if (!setup.matchesRadio(snapshot) ||
+            (request.mode.appTransmits &&
+                (!snapshot.supportsTx || cps.txUncertain))) {
+          throw const K10SetupError(K10SetupProblem.verify);
+        }
+        _checkK10SetupTxConfig(request, snapshot.config);
+      }
+      _activateK10Setup(
+        request,
+        snapshot,
+        restoring: true,
+        routeMessages: setup.routeMessages,
+      );
+      if (request.mode == K10WorkMode.radio &&
+          request.source == K10BeaconSource.phone) {
+        _lastK10FeedAt = null;
+        maybeFeedK10Position();
+      }
+    } on K10AprsFailure catch (error) {
+      _log(LogLevel.warn, 'K10', 'APRS setup restore: ${error.name}');
+      if (_k10SetupRetrySession != session &&
+          (error == K10AprsFailure.timeout ||
+              error == K10AprsFailure.transport) &&
+          k10.connectionSession == session &&
+          _canRestoreK10Setup(setup)) {
+        _k10SetupRetrySession = session;
+        _k10SetupSession = null;
+        _scheduleK10SetupRestore(delay: const Duration(seconds: 2));
+      }
+    } on K10SetupError catch (error) {
+      _log(LogLevel.warn, 'K10', 'APRS setup restore: ${error.problem.name}');
+    }
+  }
+
+  void _rememberK10AutoBeaconOff() {
+    _k10ResumeAutoBeacon = false;
+    final setup = _lastK10Setup;
+    if (setup == null ||
+        setup.device != _k10SetupPeer ||
+        !setup.request.mode.sendsAppBeacon ||
+        !setup.request.automatic)
+      return;
+    _updateK10SavedOptions(setup.withOptions(automatic: false));
+  }
+
+  void discardK10SavedSetup() {
+    if (_lastK10Setup == null) return;
+    _lastK10Setup = null;
+    _k10SetupStarted = false;
+    _onPersist?.call();
+  }
+
+  void endK10SetupSession() {
+    _k10SetupStarted = false;
+    _k10ResumeAutoBeacon = false;
+    _k10SessionIgateTwoWay = null;
+    _k10OwnsRelay = false;
+    _k10SetupSession = null;
+    _k10SetupRetrySession = null;
+    _k10RestoreTimer?.cancel();
+    _k10RestoreTimer = null;
   }
 
   @override
@@ -2276,7 +2591,8 @@ class RfRelayAndIgateCoordinator
     if (_disposed) return false;
     if (mode == K10WorkMode.custom) {
       _k10WorkMode = mode;
-      _lastK10Setup = null;
+      discardK10SavedSetup();
+      endK10SetupSession();
       _notify();
       return true;
     }
@@ -2291,19 +2607,22 @@ class RfRelayAndIgateCoordinator
         mode == K10WorkMode.twoWayGate;
     if ((gate || forward) && !_ensureIgateConsent()) return false;
     if (tx && !_ensureRfConsent()) return false;
-    clearRfSession();
+    clearRfSession(preserveRfPolicy: true);
+    endK10SetupSession();
     disarmK10Global(restoreRoutes: true);
     k10.stopAutoBeacon();
     _onSetBeaconEnabled?.call(false, false);
     k10Mode = tx ? 'app' : 'radio';
-    _rfRelaySource = DeviceSources.k10;
+    _k10OwnsRelay = true;
+    rfForwardCalls = {};
+    rfWideLimit = 1;
     _k10ForwardArmed = forward && _k10RfReady;
     rfDigipeater = mode == K10WorkMode.offlineDigi && _k10ForwardArmed;
     _k10AutoRfAck = mode == K10WorkMode.offlineAck && _k10ForwardArmed;
     rfFeedbackEnabled = tx;
-    igateEnabled = gate;
-    _k10GuidedGate = false;
-    igateTwoWay = mode == K10WorkMode.twoWayGate && _k10ForwardArmed;
+    _k10SessionIgateTwoWay = gate
+        ? mode == K10WorkMode.twoWayGate && _k10ForwardArmed
+        : null;
     _igateDedupe.clear();
     _heard.clear();
     if (mode == K10WorkMode.bluetoothTnc) {
@@ -2329,6 +2648,7 @@ class RfRelayAndIgateCoordinator
     final m = v == 'app' ? 'app' : 'radio';
     if (k10Mode == m) return;
     if (rfRelaySource == DeviceSources.k10) clearRfSession();
+    endK10SetupSession();
     disarmK10Global(restoreRoutes: true);
     _clearK10Acks();
     _k10WorkMode = K10WorkMode.custom;
@@ -2343,6 +2663,8 @@ class RfRelayAndIgateCoordinator
   @override
   void setK10AutoFeed(bool v) {
     if (k10AutoFeed == v) return;
+    if (_lastK10Setup?.request.mode == K10WorkMode.radio)
+      discardK10SavedSetup();
     k10AutoFeed = v;
     _onPersist?.call();
     _notify();
@@ -2350,6 +2672,7 @@ class RfRelayAndIgateCoordinator
 
   void maybeFeedK10Position() {
     if (k10Mode != 'radio' || !k10AutoFeed || !k10On || !k10.connected) return;
+    if (_lastK10Setup != null && _k10WorkMode == K10WorkMode.custom) return;
     if (!canK10Transmit) return;
     final snapshot = k10.aprsSettings.lastSnapshot;
     if (snapshot == null) return;
@@ -2379,7 +2702,7 @@ class RfRelayAndIgateCoordinator
   void setK10AutoFollow(bool v) {
     if (k10AutoFollow == v) return;
     k10AutoFollow = v;
-    k10.stopAutoBeacon();
+    k10.stopAutoBeacon(manual: true);
     _onPersist?.call();
     _notify();
   }
@@ -2498,7 +2821,11 @@ class RfRelayAndIgateCoordinator
       k10.tickAutoBeacon(
         _clock.now(),
         intervalSeconds: k10AutoIntervalSec,
-        allowed: () => k10On && canK10Transmit && !k10ScheduledByApp,
+        allowed: () =>
+            k10On &&
+            canK10Transmit &&
+            !k10ScheduledByApp &&
+            (!_k10WorkMode.sendsAppBeacon || !_otherRfBeaconEnabled),
         positionReady: _k10PositionReadyNow,
         packet: _buildK10PositionBeacon,
         onSent: (packet) => noteK10Tx(packet.preview),
@@ -2754,6 +3081,7 @@ class RfRelayAndIgateCoordinator
 
   void _tickTimerFire() {
     if (_disposed) return;
+    _scheduleK10SetupRestore();
     tickK10Beacon();
   }
 
@@ -2796,7 +3124,9 @@ class RfRelayAndIgateCoordinator
     _disposed = true;
     disposeTimers();
     stopK10Reconnect();
-    k10.removeListener(_notify);
+    _k10RestoreTimer?.cancel();
+    k10.removeListener(_onK10Changed);
+    k10.onManualAutoBeaconStopped = null;
     unawaited(_rawFramesSub?.cancel());
     unawaited(_waypointsSub?.cancel());
     unawaited(_sessionEndedSub?.cancel());

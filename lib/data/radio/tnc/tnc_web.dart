@@ -10,6 +10,11 @@ TncTransport createBoxTransport() => TncStub();
 
 TncTransport createK10Transport() => TncStub();
 
+Future<void> holdK10TransportForReconnect(
+  TncTransport transport,
+  bool hold,
+) async {}
+
 Future<List<TncDevice>> listK10Devices(TncTransport transport, {bool usbOnly = false}) =>
     transport.listDevices();
 
