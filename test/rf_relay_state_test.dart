@@ -2276,32 +2276,58 @@ void main() {
     }
   });
 
-  testWidgets('K10 向导未开网关，回连保留后来手动开启的网关', (tester) async {
-    final radio = _Radio();
-    final link = K10Link(transport: radio);
-    final state = _State(link, _Tnc(), _Audio());
-    try {
-      await tester.pump();
-      await applyAutomaticK10Setup(tester, state);
-      final setup = state.rfRelayAndIgateCoordinator;
-      expect(setup.igateEnabled, isFalse);
-      radio.dropConnection();
-      await tester.pump();
-      setup.setIgateTwoWay(true);
+  for (final duringRead in [false, true]) {
+    final timing = duringRead ? '回连读配置时' : '等待回连时';
+    testWidgets('K10 $timing开启双向网关，校验后仅由 K10 下行', (tester) async {
+      final radio = _Radio();
+      final link = K10Link(transport: radio);
+      final state = _State(link, _Tnc(), _Audio());
+      try {
+        await tester.pump();
+        await applyAutomaticK10Setup(tester, state);
+        final setup = state.rfRelayAndIgateCoordinator;
+        expect(setup.igateEnabled, isFalse);
+        state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+        setup.igateIsVerified = true;
+        radio.dropConnection();
+        await tester.pump();
 
-      await tester.pump(const Duration(seconds: 8));
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 150));
+        void enableDownlink() {
+          setup.setIgateEnabled(true);
+          setup.setIgateTwoWay(true);
+          expect(setup.igateEnabled, isTrue);
+          expect(setup.k10ForwardArmed, isFalse);
+        }
+
+        if (duringRead) {
+          radio.afterHello = enableDownlink;
+        } else {
+          enableDownlink();
+        }
+        await tester.pump(const Duration(seconds: 8));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        expect(link.receivingAprs, isTrue);
+        expect(setup.rfDigipeater, isTrue);
+        expect(setup.igateActive, isTrue);
+        expect(setup.igateTwoWay, isTrue);
+        expect(radio.transmitted, isEmpty);
+
+        setup.recordHeard('N1ABC>APRS:>heard', 'N1ABC', AppContainer.srcK10);
+        setup.gateIsToRf('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :fixture');
+        await tester.pump(const Duration(seconds: 1));
+        expect(setup.igateLastReject, isEmpty);
+        expect(radio.transmitted, hasLength(1));
+        expect(state.tnc.frames, isEmpty);
+        await setup.save(state.preferencesDao);
+        expect(state.preferencesDao.getBool('igateEnabled'), isTrue);
+        expect(state.preferencesDao.getBool('igateTwoWay'), isFalse);
+      } finally {
+        state.dispose();
       }
-      expect(link.receivingAprs, isTrue);
-      expect(setup.rfDigipeater, isTrue);
-      expect(setup.igateEnabled, isTrue);
-      expect(setup.igateTwoWay, isTrue);
-      expect(radio.transmitted, isEmpty);
-    } finally {
-      state.dispose();
-    }
-  });
+    });
+  }
 
   testWidgets('K10 解绑冷启动后，TNC 双向网关仍可下行', (tester) async {
     final store = FakeKeyValueStore();

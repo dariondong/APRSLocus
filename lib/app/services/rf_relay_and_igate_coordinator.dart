@@ -839,7 +839,8 @@ class RfRelayAndIgateCoordinator
       if (_k10SessionIgateTwoWay != null) _k10SessionIgateTwoWay = false;
       _igateDownlinkEpoch++;
     } else if (_k10SessionIgateTwoWay != null ||
-        (_k10OwnsRelay && _k10ForwardArmed)) {
+        (_k10OwnsRelay && _k10ForwardArmed) ||
+        _startedK10Setup?.request.mode.forwardsRf == true) {
       _k10SessionIgateTwoWay = true;
     } else {
       igateEnabled = true;
@@ -2425,14 +2426,19 @@ class RfRelayAndIgateCoordinator
     });
   }
 
+  K10SavedSetup? get _startedK10Setup {
+    final setup = _lastK10Setup;
+    if (!_k10SetupStarted || !k10On || setup?.device != _k10SetupPeer) {
+      return null;
+    }
+    return setup;
+  }
+
   bool _canRestoreK10Setup(K10SavedSetup setup) {
     final request = setup.request;
     return !_disposed &&
-        _k10SetupStarted &&
-        identical(setup, _lastK10Setup) &&
-        k10On &&
+        identical(setup, _startedK10Setup) &&
         k10.receivingAprs &&
-        _k10SetupPeer == setup.device &&
         !(_isUserDisconnected?.call() ?? false) &&
         !(_isResetting?.call() ?? false) &&
         !_k10SetupBusy &&
