@@ -940,6 +940,7 @@ class AppWiring {
       onDeviceBoundBy: (id) => linkOrchestrator.deviceBoundBy(id),
       onSetLinkUp: (s, up) => linkOrchestrator.setLinkUp(s, up),
       onAdoptK10Link: linkOrchestrator.adoptK10Link,
+      onBeginK10Connect: linkOrchestrator.beginK10Connect,
       onK10AprsLine: (line, {required rf, required source}) =>
           stationCoordinator.onAprsLine(line, rf: rf, source: source),
       onRefreshConnected: () => linkOrchestrator.refreshConnected(),

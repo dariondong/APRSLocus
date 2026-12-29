@@ -154,25 +154,22 @@ class K10SavedSetup {
       version == snapshot.version &&
       radioSettings == _radioSettings(request, snapshot.config);
 
-  K10SavedSetup withOptions({
-    bool? automatic,
-    bool? withIgate,
-    bool? routeMessages,
-  }) => K10SavedSetup._(
-    K10SetupRequest(
-      request.mode,
-      automatic: automatic ?? request.automatic,
-      withIgate: withIgate ?? request.withIgate,
-      source: request.source,
-      interval: request.interval,
-    ),
-    device,
-    version,
-    radioSettings,
-    forwardCalls,
-    wideLimit,
-    routeMessages ?? this.routeMessages,
-  );
+  K10SavedSetup withOptions({bool? automatic, bool? routeMessages}) =>
+      K10SavedSetup._(
+        K10SetupRequest(
+          request.mode,
+          automatic: automatic ?? request.automatic,
+          withIgate: request.withIgate,
+          source: request.source,
+          interval: request.interval,
+        ),
+        device,
+        version,
+        radioSettings,
+        forwardCalls,
+        wideLimit,
+        routeMessages ?? this.routeMessages,
+      );
 
   String encode() => jsonEncode({
     'mode': request.mode.name,

@@ -210,17 +210,15 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
     _sync();
     final link = _repo.k10;
     if (link.connected) {
-      link.config.enabled = false;
-      await link.disconnect();
-      _repo.adoptK10Link(false);
-      await link.persistConfig();
+      await _disableLink();
       if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
       _repo.reloadUi();
       _busy = false;
       _sync();
       return const K10ToggleResult(K10ToggleOutcome.disconnected);
     }
-    if (link.device == null) {
+    final target = link.device;
+    if (target == null) {
       _busy = false;
       _sync();
       return const K10ToggleResult(K10ToggleOutcome.notBound);
@@ -239,14 +237,17 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
       _sync();
       return const K10ToggleResult(K10ToggleOutcome.conflict);
     }
-    final ok = await link.connect();
-    if (ok) {
-      link.config.enabled = true;
-      _repo.adoptK10Link(true);
-      await link.persistConfig();
-    } else {
-      _repo.adoptK10Link(false);
+    if (link.connecting || link.device?.id != target.id ||
+        link.device?.kind != target.kind) {
+      _busy = false;
+      _sync();
+      return const K10ToggleResult(K10ToggleOutcome.ignored);
     }
+    link.config.enabled = true;
+    _repo.beginK10Connect();
+    final ok = await link.connect();
+    _repo.adoptK10Link(ok);
+    await link.persistConfig();
     if (_disposed) return const K10ToggleResult(K10ToggleOutcome.ignored);
     _repo.reloadUi();
     _busy = false;
@@ -265,22 +266,42 @@ class K10DeviceViewModel extends ViewModel<K10DeviceState> {
   }
 
   Future<void> unbindDevice() async {
-    if (_disposed) return;
-    final link = _repo.k10;
-    if (link.connected || link.connecting) {
-      link.config.enabled = false;
-      await link.disconnect();
-      _repo.adoptK10Link(false);
-      await link.persistConfig();
-      if (_disposed) return;
-    }
-    link.bind(null);
+    if (_disposed || _busy) return;
+    _busy = true;
     _sync();
+    try {
+      await _disableLink();
+      _repo.k10.bind(null);
+      _repo.reloadUi();
+    } finally {
+      _busy = false;
+      _sync();
+    }
+  }
+
+  Future<void> _disableLink() async {
+    final link = _repo.k10;
+    link.config.enabled = false;
+    _repo.adoptK10Link(false);
+    try {
+      if (link.connected || link.connecting) await link.disconnect();
+    } finally {
+      await link.persistConfig();
+    }
   }
 
   void bindDevice(TncDevice device) {
-    if (_disposed) return;
-    _repo.k10.bind(device);
+    if (_disposed || _busy) return;
+    final link = _repo.k10;
+    if (!link.connected &&
+        !link.connecting &&
+        link.config.enabled &&
+        (link.device?.id != device.id || link.device?.kind != device.kind)) {
+      link.config.enabled = false;
+      _repo.adoptK10Link(false);
+      unawaited(link.persistConfig());
+    }
+    link.bind(device);
     _sync();
   }
 

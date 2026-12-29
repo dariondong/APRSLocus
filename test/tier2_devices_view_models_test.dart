@@ -346,6 +346,9 @@ class _FakeK10DeviceRepository extends ChangeNotifier
   void publish() => notifyListeners();
 
   @override
+  void beginK10Connect() {}
+
+  @override
   void adoptK10Link(bool up) {
     adoptCalls.add(up);
   }

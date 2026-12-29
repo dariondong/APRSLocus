@@ -1466,6 +1466,11 @@ class LinkOrchestrator
 
   void adoptBoxLink(bool up) => _boxService.adoptBoxLink(up);
 
+  void beginK10Connect() {
+    _k10ConnectedSeparately = true;
+    stopK10Reconnect();
+  }
+
   void adoptK10Link(bool up) {
     if (up) {
       _k10ConnectedSeparately = true;
@@ -1994,6 +1999,7 @@ class LinkOrchestrator
       _setLinkUp(srcBox, box.connected);
     }
     if (k10On) {
+      stopK10Reconnect();
       await k10.restart();
       _setLinkUp(srcK10, k10.connected);
       if (!k10.connected) _startK10Reconnect();
@@ -2039,6 +2045,7 @@ class LinkOrchestrator
       markConnectNoServer();
       return;
     }
+    stopK10Reconnect();
     plannedLinkChange(disconnecting: false);
     await connectAll();
   }
