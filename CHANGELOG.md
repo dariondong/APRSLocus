@@ -1,5 +1,67 @@
 # 更新日志
 
+## [2.3.11] - 2026-12-31
+
+2.3.11 合入 #144：K10 一键配置方案改为本机保存，蓝牙回连后核对设备与参数再恢复短信、中继、ACK 与跟随信标；同时修复切换其他模式后重启仍回到卫星模式，新增红金「新年」主题与 2027 新年公告。
+
+### 新增 / 改进
+
+- **#144 K10 向导配置保存与回连恢复**：一键配置方案保存在本机，意外断线后回连时核对设备、固件与 APRS 参数，再恢复已启用的短信、中继、ACK 和跟随信标；冷启动遵循既有策略，主动连接重置退避；连接中可解绑，晚到的连接结果会作废；全局 iGate 设置与 K10 会话授权分开保存。旧版未保存完整方案的配置需重新应用一次向导（感谢 guanzi008）。
+- **卫星模式持久化修复**：切换到精简、轻量、经典或 2.0 模式时，同步关闭并持久化卫星模式；重启后保持最后选择的模式，不再回到卫星模式。
+- **新年主题**：主题预设新增深色红金「新年」限定主题，可在「设置 → 主题 → 预设」选择。
+- **2027 新年公告**：公告与官网同步更新为「2027 新年好」及感谢语；App 内公告横幅与官网公告区均已生效。
+
+### 已包含
+
+- **2.3.10**：宝锋 BF_Writer K 头蓝牙写频器（#143）、PC 地图与持久化优化（#142）、桌面滚轮与设置页内边距（#141）、服务器断联重连修复、地图图层菜单避让状态栏、气压上报默认关闭。
+- **2.3.9**：台站/轨迹/短信 SQLite 增量存储、APRS 后台解析、K10 与地图优化（#128、#130–#140）。
+- **2.3.8**：奥维自定义地图与二维码导入（#129）、全离线模式、安卓气压计 `BARO`、移除下载安装包签名校验。
+- **2.3.7 及更早**：GPS 调试记录、K10/地图 PR、传感器静止判定、音频与热力图修复。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.11] - 2026-12-31 (English)
+
+2.3.11 merges #144: K10 one-tap setup plans are now stored locally and, after a Bluetooth reconnect, the app checks the device and APRS settings before restoring SMS, relay, ACK and follow-beacon tasks. It also fixes switching away from satellite mode not persisting across restarts, and adds the red-and-gold New Year theme plus the 2027 New Year announcement.
+
+### Added / Improved
+
+- **#144 K10 setup persistence and reconnect restore**: one-tap setup plans are saved on device; after an unexpected drop the app checks device, firmware and APRS settings before restoring enabled SMS, relay, ACK and follow-beacon tasks. Cold start follows the existing startup policy; manual connects reset backoff; unbinding during connect cancels pending attempts and ignores late results; global iGate settings and K10 session grants are stored separately. Older installs without a saved full plan need to apply the wizard once again (thanks guanzi008).
+- **Satellite mode persistence fix**: switching to Lite, Light, Classic or 2.0 now also turns off and persists satellite mode, so the last chosen mode survives a restart instead of reverting to satellite mode.
+- **New Year theme**: a dark red-and-gold festive "New Year" preset under Settings → Theme → Presets.
+- **2027 New Year announcement**: in-app notice and website announcement now read "Happy New Year 2027" with thanks.
+
+### Included
+
+- **2.3.10**: Baofeng BF_Writer K-head Bluetooth programmer (#143), PC map and persistence improvements (#142), desktop wheel and settings padding (#141), server reconnect fix, map layer menu safe area, pressure reporting off by default.
+- **2.3.9**: incremental SQLite storage for stations/tracks/messages, background APRS parsing, K10 and map improvements (#128, #130–#140).
+- **2.3.8**: Ovital custom maps and QR import (#129), full-offline mode, Android barometer `BARO`, removal of download-package signature verification.
+- **2.3.7 and earlier**: GPS debug log, K10/map PRs, sensor-assisted stationary detection, audio and heatmap fixes.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.10] - 2026-12-27
 
 2.3.10 合入 3 个 PR（#141–#143），并修复服务器断联后重连卡住、地图图层菜单顶到状态栏，同时把安卓气压上报改为默认关闭（可手动开启）。另同步官网开屏动画与 APRS.CN 友链。
