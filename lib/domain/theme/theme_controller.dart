@@ -203,6 +203,33 @@ class ThemeController extends ChangeNotifier implements PersistableSection {
       radius: 14,
       uniformAccent: true,
     ),
+    AppTheme(
+      id: 'builtin:newyear',
+      name: '新年',
+      builtin: true,
+      dark: true,
+      description: '红金新年主题',
+      colors: {
+        'primary': 'E63946',
+        'accentFrom': 'FFD166',
+        'accentTo': 'E63946',
+        'surface': '221013',
+        'surfaceAlt': '2F151A',
+        'background': '12070A',
+        'backgroundSoft': '1C0C0F',
+        'textPrimary': 'FFF4E1',
+        'textSecondary': 'E7B9A6',
+        'textMuted': 'B58A76',
+        'divider': '3D1D23',
+        'dividerStrong': '5E2A32',
+        'scrim': '050203',
+        'success': '3DDC97',
+        'warning': 'FFB703',
+        'danger': 'FF6B6B',
+        'info': 'FFD166',
+      },
+      radius: 18,
+    ),
   ];
 
   List<AppTheme> get all => [...builtinPresets, ..._user];

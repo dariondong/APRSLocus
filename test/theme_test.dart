@@ -797,14 +797,24 @@ void main() {
       );
     });
 
-    test('内置皮肤 10 套，id 不重复，且都能解析', () {
+    test('内置皮肤 11 套，id 不重复，且都能解析', () {
       final ids = ThemeController.builtinPresets.map((t) => t.id).toList();
       expect(ids.toSet().length, ids.length);
-      expect(ids.length, greaterThanOrEqualTo(10));
+      expect(ids.length, greaterThanOrEqualTo(11));
       for (final t in ThemeController.builtinPresets) {
         final round = AppTheme.fromJson(jsonDecode(jsonEncode(t.toJson())))!;
         expect(round.id, t.id);
       }
+    });
+
+    test('新年主题是深色红金限定预设', () {
+      final t = ThemeController.instance.byId('builtin:newyear');
+      expect(t, isNotNull);
+      expect(t!.builtin, isTrue);
+      expect(t.dark, isTrue);
+      expect(t.name, '新年');
+      expect(t.colorValueOf('primary', isDark: true), const Color(0xFFE63946));
+      expect(t.colorValueOf('accentFrom', isDark: true), const Color(0xFFFFD166));
     });
 
     test('内置皮肤的令牌与插槽都是白名单内的（打错字会静默失效）', () {

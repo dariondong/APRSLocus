@@ -167,6 +167,8 @@ class _ThemeViewState extends State<_ThemeView> {
         return s.themePresetTerminal;
       case 'builtin:amber':
         return s.themePresetAmber;
+      case 'builtin:newyear':
+        return s.themePresetNewYear;
     }
     return t.name;
   }

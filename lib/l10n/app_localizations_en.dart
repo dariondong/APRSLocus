@@ -12897,4 +12897,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get beaconPressureHint => "Android barometer reading (hPa). When on, the beacon comment appends BARO=1013.2hPa; nothing is sent without a sensor or a reading.";
 
+  @override
+  String get themePresetNewYear => "New Year";
+
 }

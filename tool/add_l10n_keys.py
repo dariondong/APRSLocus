@@ -900,6 +900,8 @@ KEYS = {
         '30 分以内に受信した局だけを表示します。',
         'En línea significa oído en los últimos 30 minutos.',
         'Daring berarti terdengar dalam 30 menit terakhir.'),
+    'themePresetNewYear': (
+        '新年', '新年', 'New Year', '新年', 'Año Nuevo', 'Tahun Baru'),
 }
 
 META = {

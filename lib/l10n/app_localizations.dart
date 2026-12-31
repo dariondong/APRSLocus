@@ -22657,6 +22657,12 @@ abstract class AppLocalizations {
   /// **'安卓气压计读数（hPa）。开启后信标备注追加 BARO=1013.2hPa；没有气压计或还没读到就不发。'**
   String get beaconPressureHint;
 
+  /// No description provided for @themePresetNewYear.
+  ///
+  /// In zh, this message translates to:
+  /// **'新年'**
+  String get themePresetNewYear;
+
 }
 
 class _AppLocalizationsDelegate

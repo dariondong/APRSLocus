@@ -12291,6 +12291,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get beaconPressureHint => "安卓气压计读数（hPa）。开启后信标备注追加 BARO=1013.2hPa；没有气压计或还没读到就不发。";
 
+  @override
+  String get themePresetNewYear => "新年";
+
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -24604,5 +24607,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get beaconPressureHint => "Android 氣壓計讀數（hPa）。開啟後信標備註追加 BARO=1013.2hPa；沒有氣壓計或還沒讀到就不發。";
+
+  @override
+  String get themePresetNewYear => "新年";
 
 }

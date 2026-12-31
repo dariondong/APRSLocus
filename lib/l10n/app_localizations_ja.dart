@@ -12487,4 +12487,7 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get beaconPressureHint => "Android の気圧計の読み（hPa）。オンにするとビーコン備考に BARO=1013.2hPa を追加します。気圧計がない、または未取得なら送りません。";
 
+  @override
+  String get themePresetNewYear => "新年";
+
 }
