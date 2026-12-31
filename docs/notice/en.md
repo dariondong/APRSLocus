@@ -1,9 +1,11 @@
-# 🥟 Happy Winter Solstice
+# 🎉 Happy New Year 2027
 
-It's the winter solstice today — enjoy a warm bowl of dumplings or tangyuan. 73!
+Happy New Year 2027! Thank you for following APRSlocus, using it, testing it, and sending feedback and contributions throughout the year. Thanks to everyone who contributed code, docs, translations, issues, or pull requests, and to every operator who keeps listening, testing, and sharing on the air and across APRS networks.
+
+May every contact in the new year be clear and smooth, and may every bit of passion be answered. You are always welcome to join in through Issues and PRs — let's keep APRSlocus and APRSNET.CN moving forward together.
 
 **APRSlocus team**
-22 December 2026
+1 January 2027
 
 ---
 

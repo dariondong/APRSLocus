@@ -73,22 +73,22 @@ PAGES = [
 # ⚠ 换一期公告时这里必须一起改，否则会出现「正文是新的、标题还是上一期」。
 HEAD = {
     'zh': {
-        'kicker': '🥟 冬至',
-        'title': '冬至快乐',
-        'en': 'Winter Solstice · Dec 2026',
-        'sub': '今日冬至，记得吃一碗热饺子或汤圆。73！',
+        'kicker': '🎉 2027 新年',
+        'title': '2027 新年好',
+        'en': 'New Year 2027 · Jan 2027',
+        'sub': '2027 新年好！感谢一路同行，73！',
     },
     'zh_TW': {
-        'kicker': '🥟 冬至',
-        'title': '冬至快樂',
-        'en': 'Winter Solstice · Dec 2026',
-        'sub': '今日冬至，記得吃一碗熱餃子或湯圓。73！',
+        'kicker': '🎉 2027 新年',
+        'title': '2027 新年好',
+        'en': 'New Year 2027 · Jan 2027',
+        'sub': '2027 新年好！感謝一路同行，73！',
     },
     'en': {
-        'kicker': '🥟 Winter Solstice',
-        'title': 'Happy Winter Solstice',
-        'en': 'Winter Solstice · Dec 2026',
-        'sub': "It's the winter solstice — enjoy a warm bowl of dumplings or tangyuan. 73!",
+        'kicker': '🎉 New Year 2027',
+        'title': 'Happy New Year 2027',
+        'en': 'New Year 2027 · Jan 2027',
+        'sub': 'Happy New Year 2027! Thank you for being with us. 73!',
     },
 }
 
