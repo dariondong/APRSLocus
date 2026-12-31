@@ -54,6 +54,24 @@ void main() {
     st2.dispose();
   });
 
+  test('切到其他模式后重启仍是该模式，不会回到卫星模式', () async {
+    final st = await fresh();
+    st.uiSettingsRepository.setAppMode(AppMode.satellite);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    st.dispose();
+
+    final st2 = await fresh();
+    expect(st2.uiSettingsRepository.appMode, AppMode.satellite);
+    st2.uiSettingsRepository.setAppMode(AppMode.sheet);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    st2.dispose();
+
+    final st3 = await fresh();
+    expect(st3.uiSettingsRepository.appMode, AppMode.sheet);
+    expect(st3.satelliteCoordinator.satelliteMode, isFalse);
+    st3.dispose();
+  });
+
   test('非法频率被忽略，不会把默认值写坏', () async {
     final st = await fresh();
     st.satelliteCoordinator.setSatFreqs(up: 0, down: 99999);

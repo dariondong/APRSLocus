@@ -23,7 +23,7 @@ class UiSettingsLegacyAdapter implements UiSettingsLegacyPort {
   @override
   bool get satelliteMode => satellite().satelliteMode;
   @override
-  set satelliteMode(bool v) => satellite().satelliteMode = v;
+  set satelliteMode(bool v) => satellite().setSatelliteMode(v);
   @override
   bool get lowBatteryAsk => health().lowBatteryAsk;
   @override
