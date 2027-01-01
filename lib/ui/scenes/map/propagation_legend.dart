@@ -142,7 +142,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
         ? PathLossColormap.legendTiers(
             mode: cfg.mode,
             rxTiers: cfg.rxTiers,
-            palette: cfg.palette,
+            theme: widget.controller.activeVisualTheme,
           )
         : const <LegendTier>[];
 
@@ -295,7 +295,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
     final tiers = PathLossColormap.legendTiers(
       mode: cfg.mode,
       rxTiers: cfg.rxTiers,
-      palette: cfg.palette,
+      theme: widget.controller.activeVisualTheme,
     );
     return [
       for (final tier in tiers)
@@ -309,11 +309,11 @@ class _PropagationLegendState extends State<PropagationLegend> {
                 height: 12,
                 decoration: BoxDecoration(
                   color: Color(tier.argb).withValues(
-                    alpha: cfg.opacity.clamp(0.35, 0.85),
+                    alpha: tier.fillAlpha.clamp(0.35, 0.90),
                   ),
                   borderRadius: BorderRadius.circular(3),
                   border: Border.all(
-                    color: Color(tier.argb),
+                    color: Color(tier.strokeArgb),
                     width: 1.2,
                   ),
                 ),

@@ -745,9 +745,13 @@ class _MapPageViewState extends State<_MapPageView>
         final bool roomForBottom = tools.roomForBottom;
         final double rightGutter = tools.rightGutter;
         final bool propActive = _propCtrl?.config.anyEnabled ?? false;
+        final bool darkBasemap =
+            _isSat || _currentMapType == MapType.carto_dark;
         if (propActive) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _syncPropagationOrigin(size);
+            if (!mounted) return;
+            _propCtrl?.setDarkBasemap(darkBasemap);
+            _syncPropagationOrigin(size);
           });
         }
         final double propDockBottom = (roomForBottom
@@ -937,79 +941,6 @@ class _MapPageViewState extends State<_MapPageView>
                     ),
                   ),
                 ),
-              ),
-            if (!_usePluginMap && _propCtrl != null)
-              ListenableBuilder(
-                listenable: _propCtrl!,
-                builder: (_, _) {
-                  final ctrl = _propCtrl!;
-                  final cfg = ctrl.config;
-                  if (!cfg.anyEnabled) return const SizedBox.shrink();
-                  final st = ctrl.state;
-                  final vhfImage = switch (st) {
-                    PropagationReady(:final image) => image,
-                    PropagationLoading(:final previousImage) => previousImage,
-                    _ => null,
-                  };
-                  final vhfBounds = switch (st) {
-                    PropagationReady(:final renderBounds) => renderBounds,
-                    PropagationLoading(:final previousBounds) => previousBounds,
-                    _ => null,
-                  };
-                  final vhfContours = switch (st) {
-                    PropagationReady(:final contours) => contours,
-                    PropagationLoading(:final previousContours) =>
-                      previousContours,
-                    _ => const <Never>[],
-                  };
-                  return IgnorePointer(
-                    child: ClipRect(
-                      clipper: _ovClip,
-                      child: Stack(
-                        children: [
-                          if (cfg.hfEnabled)
-                            RepaintBoundary(
-                              child: CustomPaint(
-                                size: size,
-                                painter: HfGraylineOverlayPainter(
-                                  forecast: PropagationForecast(
-                                    hf: ctrl.hfNow,
-                                    bandName: cfg.activeHfBand.wireName,
-                                  ),
-                                  atUtc: ctrl.selectedTimeUtc,
-                                  viewport: _viewport,
-                                  mapType: _currentMapType,
-                                  opacity: cfg.opacity,
-                                  repaint: _propRepaint,
-                                ),
-                              ),
-                            ),
-                          if (cfg.vhfEnabled &&
-                              vhfImage != null &&
-                              vhfBounds != null)
-                            RepaintBoundary(
-                              child: CustomPaint(
-                                size: size,
-                                painter: VhfPropagationOverlayPainter(
-                                  image: vhfImage,
-                                  bounds: vhfBounds,
-                                  contours: vhfContours,
-                                  opacity: cfg.opacity,
-                                  viewport: _viewport,
-                                  mapType: _currentMapType,
-                                  originLat: ctrl.originLat,
-                                  originLng: ctrl.originLng,
-                                  inspectedLat: ctrl.inspectedPoint?.lat,
-                                  inspectedLng: ctrl.inspectedPoint?.lng,
-                                  repaint: _propRepaint,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
               ),
             if (!_usePluginMap && _st.satelliteMode && _st.satSelected != null)
               IgnorePointer(
@@ -1233,6 +1164,7 @@ class _MapPageViewState extends State<_MapPageView>
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
+            if (_propCtrl != null) _buildPropagationMapLayer(canvas),
             if (!_showHeatmap)
               RepaintBoundary(
                 child: StationMarkerLayer(
@@ -1263,6 +1195,84 @@ class _MapPageViewState extends State<_MapPageView>
                 builder: (_, _, _) => _selectedInfoOverlay(canvas, selected),
               ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPropagationMapLayer(Size size) {
+    return ListenableBuilder(
+      listenable: _propCtrl!,
+      builder: (_, _) {
+        final ctrl = _propCtrl!;
+        final cfg = ctrl.config;
+        if (!cfg.anyEnabled) return const SizedBox.shrink();
+        final st = ctrl.state;
+        final vhfImage = switch (st) {
+          PropagationReady(:final image) => image,
+          PropagationLoading(:final previousImage) => previousImage,
+          _ => null,
+        };
+        final vhfBounds = switch (st) {
+          PropagationReady(:final renderBounds) => renderBounds,
+          PropagationLoading(:final previousBounds) => previousBounds,
+          _ => null,
+        };
+        final vhfContours = switch (st) {
+          PropagationReady(:final contours) => contours,
+          PropagationLoading(:final previousContours) => previousContours,
+          _ => const <Never>[],
+        };
+        final vhfTheme = switch (st) {
+          PropagationReady(:final theme) => theme,
+          PropagationLoading(:final previousTheme) =>
+            previousTheme ?? ctrl.activeVisualTheme,
+          _ => ctrl.activeVisualTheme,
+        };
+        return IgnorePointer(
+          child: ClipRect(
+            clipper: _ovClip,
+            child: Stack(
+              children: [
+                if (cfg.hfEnabled)
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      size: size,
+                      painter: HfGraylineOverlayPainter(
+                        forecast: PropagationForecast(
+                          hf: ctrl.hfNow,
+                          bandName: cfg.activeHfBand.wireName,
+                        ),
+                        atUtc: ctrl.selectedTimeUtc,
+                        viewport: _viewport,
+                        mapType: _currentMapType,
+                        opacity: cfg.opacity,
+                        repaint: _propRepaint,
+                      ),
+                    ),
+                  ),
+                if (cfg.vhfEnabled && vhfImage != null && vhfBounds != null)
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      size: size,
+                      painter: VhfPropagationOverlayPainter(
+                        image: vhfImage,
+                        bounds: vhfBounds,
+                        contours: vhfContours,
+                        theme: vhfTheme,
+                        viewport: _viewport,
+                        mapType: _currentMapType,
+                        originLat: ctrl.originLat,
+                        originLng: ctrl.originLng,
+                        inspectedLat: ctrl.inspectedPoint?.lat,
+                        inspectedLng: ctrl.inspectedPoint?.lng,
+                        repaint: _propRepaint,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );

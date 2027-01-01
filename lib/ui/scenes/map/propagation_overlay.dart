@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -17,7 +18,7 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     required this.image,
     required this.bounds,
     required this.contours,
-    required this.opacity,
+    required this.theme,
     required this.viewport,
     required this.mapType,
     this.originLat,
@@ -30,7 +31,7 @@ class VhfPropagationOverlayPainter extends CustomPainter {
   final ui.Image image;
   final GeoBounds bounds;
   final List<ContourLayer> contours;
-  final double opacity;
+  final PropagationVisualTheme theme;
   final MapViewportController viewport;
   final MapType mapType;
   final double? originLat;
@@ -45,6 +46,13 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     0.0, 0.0, 1.0, 0.0,
     0.0, 0.0, 0.0, 1.0,
   ]);
+
+  static BlendMode _toCanvasBlendMode(PropagationBlendMode mode) =>
+      switch (mode) {
+        PropagationBlendMode.multiply => BlendMode.multiply,
+        PropagationBlendMode.screen => BlendMode.screen,
+        PropagationBlendMode.srcOver => BlendMode.srcOver,
+      };
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -109,6 +117,7 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     try {
       final paint = Paint()
         ..shader = shader
+        ..blendMode = _toCanvasBlendMode(theme.blendMode)
         ..filterQuality = FilterQuality.medium
         ..isAntiAlias = true;
       canvas.drawVertices(vertices, BlendMode.srcOver, paint);
@@ -118,32 +127,57 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     }
 
     if (contours.isNotEmpty) {
-      final strokeAlpha = (opacity + 0.55).clamp(0.65, 0.92);
       final contourPaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..isAntiAlias = true;
+      final casingPaint = theme.contourCasing
+          ? (Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..isAntiAlias = true
+            ..color = Color(theme.casingArgb))
+          : null;
+
       for (final layer in contours) {
         final segs = layer.latLngSegments;
         if (segs.isEmpty) continue;
+        final style = layer.style;
         final path = Path();
-        for (var i = 0; i + 3 < segs.length; i += 4) {
-          final p0 = transform.latLngToScreen(segs[i], segs[i + 1]);
-          final p1 = transform.latLngToScreen(segs[i + 2], segs[i + 3]);
-          path.moveTo(p0.dx, p0.dy);
-          path.lineTo(p1.dx, p1.dy);
+        if (style.isDashed) {
+          final dashLen = style.dashLength!;
+          final strideLen = dashLen + style.dashGap!;
+          var phase = 0.0;
+          for (var i = 0; i + 3 < segs.length; i += 4) {
+            final p0 = transform.latLngToScreen(segs[i], segs[i + 1]);
+            final p1 = transform.latLngToScreen(segs[i + 2], segs[i + 3]);
+            phase = _addDashedSegment(path, p0, p1, dashLen, strideLen, phase);
+          }
+        } else {
+          for (var i = 0; i + 3 < segs.length; i += 4) {
+            final p0 = transform.latLngToScreen(segs[i], segs[i + 1]);
+            final p1 = transform.latLngToScreen(segs[i + 2], segs[i + 3]);
+            path.moveTo(p0.dx, p0.dy);
+            path.lineTo(p1.dx, p1.dy);
+          }
         }
-        contourPaint.color = Color(layer.argb).withValues(alpha: strokeAlpha);
+        if (casingPaint != null) {
+          casingPaint.strokeWidth = style.strokeWidth + theme.casingWidthDelta;
+          canvas.drawPath(path, casingPaint);
+        }
+        contourPaint
+          ..strokeWidth = style.strokeWidth
+          ..color = Color(style.strokeArgb).withValues(alpha: style.strokeAlpha);
         canvas.drawPath(path, contourPaint);
       }
     }
 
     if (originLat != null && originLng != null) {
       final p = transform.latLngToScreen(originLat!, originLng!);
-      canvas.drawCircle(p, 5.5, Paint()..color = C.white);
-      canvas.drawCircle(p, 3.5, Paint()..color = C.blue);
+      canvas.drawCircle(p, 5.5, Paint()..color = Color(theme.originRingArgb));
+      canvas.drawCircle(p, 3.5, Paint()..color = Color(theme.originCoreArgb));
     }
 
     if (inspectedLat != null && inspectedLng != null) {
@@ -152,12 +186,45 @@ class VhfPropagationOverlayPainter extends CustomPainter {
         p,
         6.0,
         Paint()
-          ..color = C.white
+          ..color = Color(theme.inspectRingArgb)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5,
       );
-      canvas.drawCircle(p, 3.0, Paint()..color = C.black);
+      canvas.drawCircle(p, 3.0, Paint()..color = Color(theme.inspectCoreArgb));
     }
+  }
+
+  static double _addDashedSegment(
+    Path path,
+    Offset p0,
+    Offset p1,
+    double dashLen,
+    double strideLen,
+    double phase,
+  ) {
+    final dx = p1.dx - p0.dx;
+    final dy = p1.dy - p0.dy;
+    final len = math.sqrt(dx * dx + dy * dy);
+    if (len < 0.5) return phase;
+    final ux = dx / len;
+    final uy = dy / len;
+    var dist = 0.0;
+    var curPhase = phase % strideLen;
+    while (dist < len) {
+      if (curPhase < dashLen) {
+        final step = math.min(dashLen - curPhase, len - dist);
+        path.moveTo(p0.dx + ux * dist, p0.dy + uy * dist);
+        path.lineTo(p0.dx + ux * (dist + step), p0.dy + uy * (dist + step));
+        dist += step;
+        curPhase += step;
+      } else {
+        final step = math.min(strideLen - curPhase, len - dist);
+        dist += step;
+        curPhase += step;
+      }
+      if (curPhase >= strideLen - 1e-4) curPhase = 0.0;
+    }
+    return curPhase;
   }
 
   @override
@@ -165,7 +232,7 @@ class VhfPropagationOverlayPainter extends CustomPainter {
       !identical(old.image, image) ||
       old.bounds != bounds ||
       !identical(old.contours, contours) ||
-      old.opacity != opacity ||
+      old.theme.id != theme.id ||
       old.mapType != mapType ||
       old.originLat != originLat ||
       old.originLng != originLng ||

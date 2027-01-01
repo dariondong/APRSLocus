@@ -4,25 +4,36 @@ import 'dart:typed_data';
 import '../../model/propagation_overlay_settings.dart';
 import 'path_loss_engine.dart';
 import 'path_loss_grid.dart';
+import 'propagation_visual_theme.dart';
+
+export 'propagation_visual_theme.dart';
 
 class LegendTier {
   const LegendTier({
     required this.argb,
+    required this.strokeArgb,
+    required this.fillAlpha,
     required this.label,
+    required this.isDashed,
   });
 
   final int argb;
+  final int strokeArgb;
+  final double fillAlpha;
   final String label;
+  final bool isDashed;
 }
 
 class ContourLayer {
   const ContourLayer({
-    required this.argb,
+    required this.style,
     required this.latLngSegments,
   });
 
-  final int argb;
+  final PropagationTierStyle style;
   final Float32List latLngSegments;
+
+  int get argb => style.strokeArgb;
 }
 
 class RenderedCoverage {
@@ -32,6 +43,7 @@ class RenderedCoverage {
     required this.height,
     required this.rgba,
     required this.contours,
+    required this.theme,
   });
 
   final GeoBounds bounds;
@@ -39,6 +51,7 @@ class RenderedCoverage {
   final int height;
   final Uint8List rgba;
   final List<ContourLayer> contours;
+  final PropagationVisualTheme theme;
 }
 
 class PointPropagationReadout {
@@ -64,52 +77,42 @@ class PointPropagationReadout {
 }
 
 class PathLossColormap {
-  static const List<int> _standardRgb = [
-    0x10B981,
-    0x0EA5E9,
-    0xF59E0B,
-    0xF97316,
-    0xEF4444,
-    0xB91C1C,
-  ];
-
-  static const List<int> _colorblindRgb = [
-    0x2B83BA,
-    0x66C2A5,
-    0xEAB308,
-    0xF97316,
-    0xD7191C,
-    0x8E0152,
-  ];
-
   static const List<double> txMarginThresholdsDb = [20.0, 12.0, 6.0, 0.0];
-
-  static List<int> _rgbFor(PropagationPalette palette) =>
-      palette == PropagationPalette.colorblind ? _colorblindRgb : _standardRgb;
 
   static List<LegendTier> legendTiers({
     required PropagationMode mode,
     required List<RxPowerTier> rxTiers,
-    required PropagationPalette palette,
+    PropagationVisualTheme? theme,
+    bool darkBasemap = false,
   }) {
-    final colors = _rgbFor(palette);
+    final activeTheme =
+        theme ?? PropagationVisualTheme.forBasemap(darkBasemap: darkBasemap);
     if (mode == PropagationMode.tx) {
+      const labels = ['+20 dB', '+12 dB', '+6 dB', '0 dB'];
       return [
-        LegendTier(argb: 0xFF000000 | colors[0], label: '+20 dB'),
-        LegendTier(argb: 0xFF000000 | colors[1], label: '+12 dB'),
-        LegendTier(argb: 0xFF000000 | colors[2], label: '+6 dB'),
-        LegendTier(argb: 0xFF000000 | colors[3], label: '0 dB'),
+        for (var i = 0; i < labels.length; i++)
+          _legendFromStyle(activeTheme.tierAt(i), labels[i]),
       ];
     }
     return [
       for (var i = 0; i < rxTiers.length; i++)
-        LegendTier(
-          argb: 0xFF000000 | colors[i % colors.length],
-          label: i == 0
+        _legendFromStyle(
+          activeTheme.tierAt(i),
+          i == 0
               ? '≤${_fmtWatts(rxTiers[i].maxWatts)}'
               : '${_fmtWatts(rxTiers[i - 1].maxWatts)}–${_fmtWatts(rxTiers[i].maxWatts)}',
         ),
     ];
+  }
+
+  static LegendTier _legendFromStyle(PropagationTierStyle style, String label) {
+    return LegendTier(
+      argb: style.fillArgb,
+      strokeArgb: style.strokeArgb,
+      fillAlpha: style.fillAlpha,
+      label: label,
+      isDashed: style.isDashed,
+    );
   }
 
   static String _fmtWatts(double w) {
@@ -124,12 +127,13 @@ class PathLossColormap {
     required BandRfConfig rf,
     required PropagationMode mode,
     required List<RxPowerTier> rxTiers,
-    required PropagationPalette palette,
-    required double opacity,
+    PropagationVisualTheme? theme,
+    bool darkBasemap = false,
     int rasterSize = 512,
     int contourGridSize = 144,
   }) {
-    final colors = _rgbFor(palette);
+    final activeTheme =
+        theme ?? PropagationVisualTheme.forBasemap(darkBasemap: darkBasemap);
     final effectiveSens = rf.effectiveRxSensitivityDbm;
     final gainNet = rf.txGainDbi + rf.rxGainDbi - rf.cableLossDb;
 
@@ -170,7 +174,6 @@ class PathLossColormap {
       activeRadiusKm,
     );
 
-    final fillAlpha = (opacity * 255.0).round().clamp(12, 220);
     final rgba = Uint8List(rasterSize * rasterSize * 4);
     final invSpan = 1.0 / (rasterSize - 1);
     final latSpan = renderBounds.latSpan;
@@ -193,12 +196,14 @@ class PathLossColormap {
             break;
           }
         }
-        final rgb = colors[assigned % colors.length];
+        final style = activeTheme.tierAt(assigned);
+        final rgb = style.fillRgb;
+        final alpha = (style.fillAlpha * 255.0).round().clamp(10, 230);
         final p = (rowOff + x) * 4;
         rgba[p] = (rgb >> 16) & 0xFF;
         rgba[p + 1] = (rgb >> 8) & 0xFF;
         rgba[p + 2] = rgb & 0xFF;
-        rgba[p + 3] = fillAlpha;
+        rgba[p + 3] = alpha;
       }
     }
 
@@ -208,7 +213,7 @@ class PathLossColormap {
       gridSize: contourGridSize,
       scoreOffset: scoreOffset,
       thresholds: thresholds,
-      colors: colors,
+      theme: activeTheme,
     );
 
     return RenderedCoverage(
@@ -217,6 +222,7 @@ class PathLossColormap {
       height: rasterSize,
       rgba: rgba,
       contours: contours,
+      theme: activeTheme,
     );
   }
 
@@ -226,7 +232,7 @@ class PathLossColormap {
     required int gridSize,
     required double scoreOffset,
     required List<double> thresholds,
-    required List<int> colors,
+    required PropagationVisualTheme theme,
   }) {
     final field = Float32List(gridSize * gridSize);
     final lats = Float64List(gridSize);
@@ -241,93 +247,97 @@ class PathLossColormap {
       final rowOff = y * gridSize;
       for (var x = 0; x < gridSize; x++) {
         final lb = grid.sampleLossDb(lat, lngs[x]);
-        field[rowOff + x] =
-            (lb == null || !lb.isFinite) ? -999.0 : (scoreOffset - lb);
+        field[rowOff + x] = (lb == null || !lb.isFinite)
+            ? -9999.0
+            : (scoreOffset - lb);
       }
     }
 
     final layers = <ContourLayer>[];
     for (var tIdx = 0; tIdx < thresholds.length; tIdx++) {
-      final thr = thresholds[tIdx];
+      final level = thresholds[tIdx];
       final segs = <double>[];
-
       for (var y = 0; y < gridSize - 1; y++) {
         final row0 = y * gridSize;
         final row1 = row0 + gridSize;
         final lat0 = lats[y];
         final lat1 = lats[y + 1];
         for (var x = 0; x < gridSize - 1; x++) {
-          final v00 = field[row0 + x];
-          final v10 = field[row0 + x + 1];
-          final v11 = field[row1 + x + 1];
-          final v01 = field[row1 + x];
-
-          var code = 0;
-          if (v00 >= thr) code |= 8;
-          if (v10 >= thr) code |= 4;
-          if (v11 >= thr) code |= 2;
-          if (v01 >= thr) code |= 1;
-          if (code == 0 || code == 15) continue;
+          final v0 = field[row0 + x];
+          final v1 = field[row0 + x + 1];
+          final v2 = field[row1 + x + 1];
+          final v3 = field[row1 + x];
+          var mask = 0;
+          if (v0 >= level) mask |= 1;
+          if (v1 >= level) mask |= 2;
+          if (v2 >= level) mask |= 4;
+          if (v3 >= level) mask |= 8;
+          if (mask == 0 || mask == 15) continue;
 
           final lng0 = lngs[x];
           final lng1 = lngs[x + 1];
 
           (double, double) edgePt(int edge) {
             return switch (edge) {
-              0 => (lat0, lng0 + _frac(v00, v10, thr) * (lng1 - lng0)),
-              1 => (lat0 + _frac(v10, v11, thr) * (lat1 - lat0), lng1),
-              2 => (lat1, lng0 + _frac(v01, v11, thr) * (lng1 - lng0)),
-              _ => (lat0 + _frac(v00, v01, thr) * (lat1 - lat0), lng0),
+              0 => (lat0, _interp(lng0, lng1, v0, v1, level)),
+              1 => (_interp(lat0, lat1, v1, v2, level), lng1),
+              2 => (lat1, _interp(lng1, lng0, v2, v3, level)),
+              _ => (_interp(lat1, lat0, v3, v0, level), lng0),
             };
           }
 
           void addSeg(int eA, int eB) {
-            final pA = edgePt(eA);
-            final pB = edgePt(eB);
-            segs.add(pA.$1);
-            segs.add(pA.$2);
-            segs.add(pB.$1);
-            segs.add(pB.$2);
+            final a = edgePt(eA);
+            final b = edgePt(eB);
+            segs.add(a.$1);
+            segs.add(a.$2);
+            segs.add(b.$1);
+            segs.add(b.$2);
           }
 
-          switch (code) {
-            case 1 || 14:
-              addSeg(3, 2);
-            case 2 || 13:
-              addSeg(2, 1);
-            case 3 || 12:
-              addSeg(3, 1);
-            case 4 || 11:
+          switch (mask) {
+            case 1:
+            case 14:
+              addSeg(3, 0);
+            case 2:
+            case 13:
               addSeg(0, 1);
+            case 3:
+            case 12:
+              addSeg(3, 1);
+            case 4:
+            case 11:
+              addSeg(1, 2);
             case 5:
-              final center = 0.25 * (v00 + v10 + v11 + v01);
-              if (center >= thr) {
-                addSeg(0, 3);
-                addSeg(2, 1);
-              } else {
-                addSeg(0, 1);
+              final center = 0.25 * (v0 + v1 + v2 + v3);
+              if (center >= level) {
                 addSeg(3, 2);
+                addSeg(0, 1);
+              } else {
+                addSeg(3, 0);
+                addSeg(1, 2);
               }
-            case 6 || 9:
+            case 6:
+            case 9:
               addSeg(0, 2);
-            case 7 || 8:
-              addSeg(0, 3);
+            case 7:
+            case 8:
+              addSeg(2, 3);
             case 10:
-              final center = 0.25 * (v00 + v10 + v11 + v01);
-              if (center >= thr) {
-                addSeg(0, 1);
-                addSeg(3, 2);
+              final center = 0.25 * (v0 + v1 + v2 + v3);
+              if (center >= level) {
+                addSeg(3, 0);
+                addSeg(1, 2);
               } else {
-                addSeg(0, 3);
-                addSeg(2, 1);
+                addSeg(0, 1);
+                addSeg(2, 3);
               }
           }
         }
       }
-
       layers.add(
         ContourLayer(
-          argb: 0xFF000000 | colors[tIdx % colors.length],
+          style: theme.tierAt(tIdx),
           latLngSegments: Float32List.fromList(segs),
         ),
       );
@@ -335,10 +345,17 @@ class PathLossColormap {
     return layers;
   }
 
-  static double _frac(double va, double vb, double thr) {
+  static double _interp(
+    double a,
+    double b,
+    double va,
+    double vb,
+    double level,
+  ) {
     final denom = vb - va;
-    if (denom.abs() < 1e-6) return 0.5;
-    return ((thr - va) / denom).clamp(0.0, 1.0).toDouble();
+    if (denom.abs() < 1e-6) return 0.5 * (a + b);
+    final t = ((level - va) / denom).clamp(0.0, 1.0);
+    return a + (b - a) * t;
   }
 
   static PointPropagationReadout? inspectPoint({
@@ -348,29 +365,26 @@ class PathLossColormap {
     required double lng,
   }) {
     final lb = grid.sampleLossDb(lat, lng);
-    if (lb == null) return null;
+    if (lb == null || !lb.isFinite) return null;
+    final dy = (lat - grid.originLat) * 111.32;
     final cosLat = math.max(0.15, math.cos(grid.originLat * math.pi / 180.0));
-    final dyKm = (lat - grid.originLat) * 111.32;
-    final dxKm = (lng - grid.originLng) * 111.32 * cosLat;
-    final distKm = math.sqrt(dxKm * dxKm + dyKm * dyKm);
-    var bearingDeg = math.atan2(dxKm, dyKm) * 180.0 / math.pi;
-    if (bearingDeg < 0) bearingDeg += 360.0;
-
+    final dx = (lng - grid.originLng) * 111.32 * cosLat;
+    final distKm = math.sqrt(dx * dx + dy * dy);
+    final bearing = (math.atan2(dx, dy) * 180.0 / math.pi + 360.0) % 360.0;
     final gainNet = rf.txGainDbi + rf.rxGainDbi - rf.cableLossDb;
-    final predictedRxDbm = rf.txPowerDbm + gainNet - lb;
+    final rxDbm = rf.txPowerDbm + gainNet - lb;
     final effectiveSens = rf.effectiveRxSensitivityDbm;
-    final txMarginDb = predictedRxDbm - effectiveSens;
-    final reqDbm = effectiveSens + lb - gainNet;
+    final marginDb = rxDbm - effectiveSens;
+    final reqDbm = effectiveSens - gainNet + lb;
     final reqWatts = math.pow(10.0, (reqDbm - 30.0) / 10.0).toDouble();
-
     return PointPropagationReadout(
       lat: lat,
       lng: lng,
       distanceKm: distKm,
-      bearingDeg: bearingDeg,
+      bearingDeg: bearing,
       pathLossDb: lb,
-      predictedRxDbm: predictedRxDbm,
-      txMarginDb: txMarginDb,
+      predictedRxDbm: rxDbm,
+      txMarginDb: marginDb,
       requiredRemoteWatts: reqWatts,
     );
   }

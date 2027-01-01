@@ -26,11 +26,13 @@ final class PropagationLoading extends PropagationState {
     this.previousImage,
     this.previousBounds,
     this.previousContours = const [],
+    this.previousTheme,
   });
 
   final ui.Image? previousImage;
   final GeoBounds? previousBounds;
   final List<ContourLayer> previousContours;
+  final PropagationVisualTheme? previousTheme;
 }
 
 final class PropagationReady extends PropagationState {
@@ -39,6 +41,7 @@ final class PropagationReady extends PropagationState {
     required this.image,
     required this.renderBounds,
     required this.contours,
+    required this.theme,
     required this.atmosphere,
     required this.weatherWarning,
   });
@@ -47,6 +50,7 @@ final class PropagationReady extends PropagationState {
   final ui.Image image;
   final GeoBounds renderBounds;
   final List<ContourLayer> contours;
+  final PropagationVisualTheme theme;
   final AtmosphereProfile atmosphere;
   final String? weatherWarning;
 }
@@ -88,6 +92,7 @@ class PropagationController extends ChangeNotifier {
   int _epoch = 0;
   int _recolorEpoch = 0;
   bool _disposed = false;
+  bool _darkBasemap = false;
 
   double? _originLat;
   double? _originLng;
@@ -101,6 +106,7 @@ class PropagationController extends ChangeNotifier {
   ui.Image? _image;
   GeoBounds? _renderBounds;
   List<ContourLayer> _contours = const [];
+  PropagationVisualTheme? _renderedTheme;
   PointPropagationReadout? _inspectedPoint;
   bool _hfLoading = false;
   String? _hfError;
@@ -109,6 +115,9 @@ class PropagationController extends ChangeNotifier {
   PropagationState get state => _state;
   int get forecastHour => _forecastHour;
   bool get playing => _playing;
+  bool get darkBasemap => _darkBasemap;
+  PropagationVisualTheme get activeVisualTheme =>
+      PropagationVisualTheme.forBasemap(darkBasemap: _darkBasemap);
   PointPropagationReadout? get inspectedPoint => _inspectedPoint;
   HfNow? get hfNow => _hfRepo.now;
   bool get hfLoading => _hfLoading;
@@ -136,6 +145,16 @@ class PropagationController extends ChangeNotifier {
 
   void updateConfig(PropagationOverlayConfig next) {
     _repo.updateConfig(next);
+  }
+
+  void setDarkBasemap(bool dark) {
+    if (_darkBasemap == dark) return;
+    _darkBasemap = dark;
+    if (_grid != null && config.vhfEnabled) {
+      unawaited(_recolorCurrentGrid());
+    } else {
+      notifyListeners();
+    }
   }
 
   void setOrigin(
@@ -330,6 +349,7 @@ class PropagationController extends ChangeNotifier {
       previousImage: _image,
       previousBounds: _renderBounds ?? _grid?.bounds,
       previousContours: _contours,
+      previousTheme: _renderedTheme,
     );
     notifyListeners();
 
@@ -438,14 +458,14 @@ class PropagationController extends ChangeNotifier {
     final recolorTicket = ++_recolorEpoch;
     final cfg = config;
     final rf = cfg.activeBandConfig;
+    final theme = activeVisualTheme;
 
     final rendered = PathLossColormap.renderSteppedCoverage(
       grid: grid,
       rf: rf,
       mode: cfg.mode,
       rxTiers: cfg.rxTiers,
-      palette: cfg.palette,
-      opacity: cfg.opacity,
+      theme: theme,
     );
 
     final completer = Completer<ui.Image>();
@@ -468,6 +488,7 @@ class PropagationController extends ChangeNotifier {
     _image = nextImage;
     _renderBounds = rendered.bounds;
     _contours = rendered.contours;
+    _renderedTheme = rendered.theme;
     final prevInspect = _inspectedPoint;
     if (prevInspect != null) {
       _inspectedPoint = PathLossColormap.inspectPoint(
@@ -482,6 +503,7 @@ class PropagationController extends ChangeNotifier {
       image: nextImage,
       renderBounds: rendered.bounds,
       contours: rendered.contours,
+      theme: rendered.theme,
       atmosphere: grid.atmosphere,
       weatherWarning: _weatherWarning,
     );

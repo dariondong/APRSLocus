@@ -646,50 +646,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
               ),
           ],
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Text(
-              '${s.propOpacity} ${(cfg.opacity * 100).round()}%',
-              style: ts(12, w: FontWeight.w600, c: C.ink),
-            ),
-            Expanded(
-              child: Slider(
-                min: 0.08,
-                max: 0.75,
-                value: cfg.opacity.clamp(0.08, 0.75),
-                onChanged: (v) => widget.controller.updateConfig(
-                  cfg.copyWith(opacity: v),
-                ),
-              ),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              s.propPalette,
-              style: ts(12, w: FontWeight.w600, c: C.ink),
-            ),
-            _ChoiceChip(
-              label: s.propPaletteStandard,
-              selected: cfg.palette == PropagationPalette.standard,
-              onTap: () => widget.controller.updateConfig(
-                cfg.copyWith(palette: PropagationPalette.standard),
-              ),
-            ),
-            _ChoiceChip(
-              label: s.propPaletteColorblind,
-              selected: cfg.palette == PropagationPalette.colorblind,
-              onTap: () => widget.controller.updateConfig(
-                cfg.copyWith(palette: PropagationPalette.colorblind),
-              ),
-            ),
-          ],
-        ),
+
       ],
     );
   }
@@ -828,7 +785,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
     final rxSwatches = PathLossColormap.legendTiers(
       mode: PropagationMode.rx,
       rxTiers: cfg.rxTiers,
-      palette: cfg.palette,
+      theme: widget.controller.activeVisualTheme,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

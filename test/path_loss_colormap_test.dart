@@ -44,6 +44,7 @@ void main() {
         atmosphere: AtmosphereProfile.standard(DateTime.utc(2027, 1, 1)),
         radialLossDb: radialLoss,
       );
+      final theme = PropagationVisualTheme.plumOrchidBlushLight();
       final rendered = PathLossColormap.renderSteppedCoverage(
         grid: grid,
         rf: rf,
@@ -53,8 +54,7 @@ void main() {
           RxPowerTier(maxWatts: 5.0),
           RxPowerTier(maxWatts: 50.0),
         ],
-        palette: PropagationPalette.standard,
-        opacity: 0.26,
+        theme: theme,
         rasterSize: 64,
         contourGridSize: 48,
       );
@@ -64,16 +64,17 @@ void main() {
       expect(rendered.bounds.latSpan, lessThan(bounds.latSpan));
       expect(rendered.contours, isNotEmpty);
       expect(rendered.contours.any((c) => c.latLngSegments.isNotEmpty), isTrue);
+      expect(rendered.theme.id, theme.id);
       final centerIdx = (32 * 64 + 32) * 4;
       expect(rendered.rgba[centerIdx + 3], greaterThan(0));
       expect(rendered.rgba[3], 0);
     });
 
-    test('builds expected RX legend labels', () {
+    test('builds expected RX legend labels from data-driven theme', () {
       final tiers = PathLossColormap.legendTiers(
         mode: PropagationMode.rx,
         rxTiers: PropagationOverlayConfig.defaultRxTiers(),
-        palette: PropagationPalette.standard,
+        theme: PropagationVisualTheme.plumOrchidBlushLight(),
       );
       expect(tiers.map((t) => t.label).toList(), [
         '≤1W',
@@ -82,6 +83,25 @@ void main() {
         '25W–50W',
         '50W–100W',
       ]);
+      expect(tiers[0].isDashed, isFalse);
+      expect(tiers[3].isDashed, isTrue);
+      expect(tiers[4].isDashed, isTrue);
+      expect(tiers[0].fillAlpha, greaterThan(tiers[4].fillAlpha));
+    });
+
+    test('round-trips custom PropagationVisualTheme JSON and basemap presets',
+        () {
+      final dark = PropagationVisualTheme.forBasemap(darkBasemap: true);
+      expect(dark.blendMode, PropagationBlendMode.screen);
+      expect(dark.contourCasing, isTrue);
+
+      final restored = PropagationVisualTheme.fromJson(dark.toJson());
+      expect(restored.id, dark.id);
+      expect(restored.blendMode, dark.blendMode);
+      expect(restored.contourCasing, dark.contourCasing);
+      expect(restored.tiers.length, dark.tiers.length);
+      expect(restored.tiers.first.fillRgb, dark.tiers.first.fillRgb);
+      expect(restored.tiers.last.dashLength, dark.tiers.last.dashLength);
     });
   });
 }
