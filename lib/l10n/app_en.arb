@@ -5506,14 +5506,14 @@
   "propSectionTitle": "Additional overlays",
   "propVhfLayer": "VHF/UHF propagation",
   "propHfLayer": "HF grayline",
-  "propModeRx": "RX",
-  "propModeTx": "TX",
+  "propModeRx": "Receive",
+  "propModeTx": "Transmit",
   "propLegendRxTitle": "Required remote TX",
   "propLegendTxTitle": "RX signal margin",
   "propLegendHfTitle": "HF propagation",
   "propConfigTitle": "Propagation settings",
   "propTxPower": "TX power",
-  "propRxTiers": "RX power tiers (W)",
+  "propRxTiers": "Receive power tiers (W)",
   "propFrequency": "Frequency (MHz)",
   "propTxHeight": "Local antenna (m)",
   "propRxHeight": "Remote antenna (m)",
@@ -5550,5 +5550,7 @@
   "propStationElevation": "Station elevation (m ASL)",
   "propAuto": "Auto",
   "propElevSourceGps": "GPS",
-  "propElevSourceDem": "DEM"
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Basic",
+  "propTabAdvanced": "Advanced"
 }

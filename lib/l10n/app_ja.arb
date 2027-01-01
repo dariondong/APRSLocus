@@ -5506,14 +5506,14 @@
   "propSectionTitle": "追加レイヤー",
   "propVhfLayer": "VHF/UHF 伝搬",
   "propHfLayer": "HF グレーライン",
-  "propModeRx": "RX 受信",
-  "propModeTx": "TX 送信",
+  "propModeRx": "受信",
+  "propModeTx": "送信",
   "propLegendRxTitle": "必要相手出力",
   "propLegendTxTitle": "受信マージン",
   "propLegendHfTitle": "HF 伝搬",
   "propConfigTitle": "伝搬パラメータ",
   "propTxPower": "送信出力",
-  "propRxTiers": "RX 出力区分 (W)",
+  "propRxTiers": "受信出力区分 (W)",
   "propFrequency": "周波数 (MHz)",
   "propTxHeight": "自局アンテナ高 (m)",
   "propRxHeight": "相手アンテナ高 (m)",
@@ -5550,5 +5550,7 @@
   "propStationElevation": "設置標高 (m)",
   "propAuto": "自動",
   "propElevSourceGps": "GPS",
-  "propElevSourceDem": "DEM"
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "基本",
+  "propTabAdvanced": "詳細"
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../domain/radio/path_loss_colormap.dart';
@@ -10,89 +12,244 @@ import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
 import 'propagation_controller.dart';
 
-class PropagationLegend extends StatelessWidget {
+class PropagationLegend extends StatefulWidget {
   const PropagationLegend({
     super.key,
     required this.controller,
+    this.compact = false,
+    this.maxHeight = 260.0,
   });
 
   final PropagationController controller;
+  final bool compact;
+  final double maxHeight;
+
+  @override
+  State<PropagationLegend> createState() => _PropagationLegendState();
+}
+
+class _PropagationLegendState extends State<PropagationLegend> {
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = !widget.compact;
+  }
+
+  @override
+  void didUpdateWidget(covariant PropagationLegend oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.compact != widget.compact) {
+      _expanded = !widget.compact;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final cfg = controller.config;
-    final state = controller.state;
-    final inspected = controller.inspectedPoint;
-    final elevM = controller.effectiveStationElevationM;
+    final ctrl = widget.controller;
+    final cfg = ctrl.config;
+    final state = ctrl.state;
+    final elevM = ctrl.effectiveStationElevationM;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (inspected != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: _InspectionCard(
-              readout: inspected,
-              onClose: controller.clearInspection,
-            ),
-          ),
-        MaterialSurface(
-          radius: 12,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 184),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: C.surfaceFillStrong,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: C.border),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (cfg.vhfEnabled) ...[
-                  _buildVhfHeader(s, cfg, state),
-                  const SizedBox(height: 6),
-                  ..._buildVhfRows(cfg),
-                  if (elevM != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 5),
+    if (widget.compact && !_expanded) {
+      return _buildCollapsedPill(s, cfg, state);
+    }
+
+    return MaterialSurface(
+      radius: 12,
+      blurSigma: C.chipBlur,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: 196,
+          maxHeight: math.max(96.0, widget.maxHeight),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: C.chipFill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: C.border),
+          boxShadow: elev1(),
+        ),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (cfg.vhfEnabled) ...[
+                _buildVhfHeader(s, cfg, state),
+                const SizedBox(height: 6),
+                ..._buildVhfRows(cfg),
+                if (elevM != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      '${cfg.activeVhfBand.label} · ${cfg.radiusKm.round()}km · ${elevM.round()}m',
+                      style: ts(10, c: C.slate),
+                    ),
+                  ),
+                if (state
+                    case PropagationReady(
+                      :final atmosphere,
+                      :final weatherWarning,
+                    ))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: _buildAtmoLine(s, atmosphere, weatherWarning),
+                  ),
+                if (state case PropagationError(:final kind, :final detail))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: _buildErrorLine(s, kind, detail),
+                  ),
+              ],
+              if (cfg.vhfEnabled && cfg.hfEnabled)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(height: 1, color: C.border),
+                ),
+              if (cfg.hfEnabled) ...[
+                Row(
+                  children: [
+                    Expanded(
                       child: Text(
-                        '${cfg.activeVhfBand.label} · ${cfg.radiusKm.round()}km · ${elevM.round()}m',
-                        style: ts(10, c: C.slate),
+                        '${s.propLegendHfTitle} ${cfg.activeHfBand.label}',
+                        style: ts(11, w: FontWeight.w600, c: C.ink),
                       ),
                     ),
-                  if (state case PropagationReady(:final atmosphere, :final weatherWarning))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: _buildAtmoLine(s, atmosphere, weatherWarning),
-                    ),
-                  if (state case PropagationError(:final kind, :final detail))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: _buildErrorLine(s, kind, detail),
-                    ),
-                ],
-                if (cfg.vhfEnabled && cfg.hfEnabled)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(height: 1, color: C.border),
-                  ),
-                if (cfg.hfEnabled) ...[
-                  Text(
-                    '${s.propLegendHfTitle} ${cfg.activeHfBand.label}',
-                    style: ts(11, w: FontWeight.w600, c: C.ink),
-                  ),
-                  const SizedBox(height: 5),
-                  _buildHfRows(s),
-                ],
+                    if (!cfg.vhfEnabled && widget.compact)
+                      _collapseIcon(),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                _buildHfRows(s),
               ],
-            ),
+            ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildCollapsedPill(
+    S s,
+    PropagationOverlayConfig cfg,
+    PropagationState state,
+  ) {
+    final tiers = cfg.vhfEnabled
+        ? PathLossColormap.legendTiers(
+            mode: cfg.mode,
+            rxTiers: cfg.rxTiers,
+            palette: cfg.palette,
+          )
+        : const <LegendTier>[];
+
+    final hasError = state is PropagationError;
+    final String summary;
+    if (hasError) {
+      summary = state.kind == PropagationErrorKind.demOfflineMiss
+          ? s.propErrDemOffline
+          : s.propErrDemLoad;
+    } else if (cfg.vhfEnabled) {
+      final kStr = switch (state) {
+        PropagationReady(:final atmosphere, :final weatherWarning)
+            when weatherWarning == null =>
+          ' · k=${atmosphere.kFactor.toStringAsFixed(2)}',
+        _ => '',
+      };
+      summary = '${cfg.radiusKm.round()}km$kStr';
+    } else {
+      summary = '${s.propLegendHfTitle} ${cfg.activeHfBand.label}';
+    }
+
+    return GestureDetector(
+      onTap: () => setState(() => _expanded = true),
+      behavior: HitTestBehavior.opaque,
+      child: MaterialSurface(
+        radius: 10,
+        blurSigma: C.chipBlur,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 32, maxWidth: 240),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(
+            color: C.chipFill,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: hasError ? C.red : C.border),
+            boxShadow: elev1(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (state is PropagationLoading) ...[
+                SizedBox(
+                  width: 11,
+                  height: 11,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.8,
+                    color: C.blue,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ] else if (tiers.isNotEmpty) ...[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < tiers.length; i++)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: EdgeInsets.only(right: i == tiers.length - 1 ? 0 : 1.5),
+                        decoration: BoxDecoration(
+                          color: Color(tiers[i].argb),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  summary,
+                  style: ts(
+                    11,
+                    w: FontWeight.w600,
+                    c: hasError ? C.red : C.ink,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (hasError) ...[
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: widget.controller.forceRefresh,
+                  behavior: HitTestBehavior.opaque,
+                  child: Text(
+                    s.propRetry,
+                    style: ts(11, w: FontWeight.w700, c: C.blue),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(width: 2),
+                Icon(Icons.unfold_more_rounded, size: 14, color: C.slate),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _collapseIcon() {
+    return GestureDetector(
+      onTap: () => setState(() => _expanded = false),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Icon(Icons.unfold_less_rounded, size: 15, color: C.slate),
+      ),
     );
   }
 
@@ -104,28 +261,33 @@ class PropagationLegend extends StatelessWidget {
     final title = cfg.mode == PropagationMode.rx
         ? s.propLegendRxTitle
         : s.propLegendTxTitle;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: ts(11, w: FontWeight.w600, c: C.ink),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (state is PropagationLoading)
-          Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: SizedBox(
-              width: 11,
-              height: 11,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.8,
-                color: C.blue,
-              ),
+    return GestureDetector(
+      onTap: widget.compact ? () => setState(() => _expanded = false) : null,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: ts(11, w: FontWeight.w600, c: C.ink),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-      ],
+          if (state is PropagationLoading)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: SizedBox(
+                width: 11,
+                height: 11,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: C.blue,
+                ),
+              ),
+            ),
+          if (widget.compact) _collapseIcon(),
+        ],
+      ),
     );
   }
 
@@ -146,7 +308,9 @@ class PropagationLegend extends StatelessWidget {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: Color(tier.argb).withValues(alpha: cfg.opacity.clamp(0.35, 0.85)),
+                  color: Color(tier.argb).withValues(
+                    alpha: cfg.opacity.clamp(0.35, 0.85),
+                  ),
                   borderRadius: BorderRadius.circular(3),
                   border: Border.all(
                     color: Color(tier.argb),
@@ -210,7 +374,7 @@ class PropagationLegend extends StatelessWidget {
           ),
         ),
         GestureDetector(
-          onTap: controller.forceRefresh,
+          onTap: widget.controller.forceRefresh,
           behavior: HitTestBehavior.opaque,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -257,8 +421,9 @@ class PropagationLegend extends StatelessWidget {
   }
 }
 
-class _InspectionCard extends StatelessWidget {
-  const _InspectionCard({
+class PropagationInspectStrip extends StatelessWidget {
+  const PropagationInspectStrip({
+    super.key,
     required this.readout,
     required this.onClose,
   });
@@ -276,56 +441,67 @@ class _InspectionCard extends StatelessWidget {
             : '${readout.requiredRemoteWatts.toStringAsFixed(1)} W';
 
     return MaterialSurface(
-      radius: 12,
+      radius: 11,
+      blurSigma: C.chipBlur,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        constraints: const BoxConstraints(minHeight: 38),
+        padding: const EdgeInsets.only(left: 10, right: 2),
         decoration: BoxDecoration(
-          color: C.surfaceFillStrong,
-          borderRadius: BorderRadius.circular(12),
+          color: C.chipFill,
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(color: C.border),
+          boxShadow: elev1(),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${readout.distanceKm.toStringAsFixed(1)} km  ${readout.bearingDeg.round()}°',
-                    style: ts(11, w: FontWeight.w700, c: C.ink),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: onClose,
-                  behavior: HitTestBehavior.opaque,
-                  child: SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: Center(
-                      child: Icon(Icons.close_rounded, size: 15, color: C.slate),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${readout.distanceKm.toStringAsFixed(1)} km ${readout.bearingDeg.round()}°',
+                      style: ts(11, w: FontWeight.w700, c: C.ink),
                     ),
-                  ),
+                    _dot(),
+                    Text(
+                      '${s.propInspectLoss} ${readout.pathLossDb.toStringAsFixed(1)} dB',
+                      style: ts(11, c: C.ink),
+                    ),
+                    _dot(),
+                    Text(
+                      '${s.propInspectRx} ${readout.predictedRxDbm.toStringAsFixed(1)} dBm',
+                      style: ts(11, c: C.ink),
+                    ),
+                    _dot(),
+                    Text(
+                      '${s.propInspectReqTx} $reqStr',
+                      style: ts(11, w: FontWeight.w600, c: C.blue),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${s.propInspectLoss} ${readout.pathLossDb.toStringAsFixed(1)} dB',
-              style: ts(11, c: C.ink),
-            ),
-            Text(
-              '${s.propInspectRx} ${readout.predictedRxDbm.toStringAsFixed(1)} dBm',
-              style: ts(11, c: C.ink),
-            ),
-            Text(
-              '${s.propInspectReqTx} $reqStr',
-              style: ts(11, w: FontWeight.w600, c: C.blue),
+            GestureDetector(
+              onTap: onClose,
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child: Center(
+                  child: Icon(Icons.close_rounded, size: 16, color: C.slate),
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _dot() => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text('·', style: ts(11, c: C.slate)),
+      );
 }

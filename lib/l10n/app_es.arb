@@ -5506,14 +5506,14 @@
   "propSectionTitle": "Capas adicionales",
   "propVhfLayer": "Propagación VHF/UHF",
   "propHfLayer": "Línea gris HF",
-  "propModeRx": "RX",
-  "propModeTx": "TX",
+  "propModeRx": "Recibir",
+  "propModeTx": "Transmitir",
   "propLegendRxTitle": "TX remota requerida",
   "propLegendTxTitle": "Margen RX",
   "propLegendHfTitle": "Propagación HF",
   "propConfigTitle": "Parámetros de propagación",
   "propTxPower": "Potencia TX",
-  "propRxTiers": "Niveles RX (W)",
+  "propRxTiers": "Niveles de recepción (W)",
   "propFrequency": "Frecuencia (MHz)",
   "propTxHeight": "Antena local (m)",
   "propRxHeight": "Antena remota (m)",
@@ -5550,5 +5550,7 @@
   "propStationElevation": "Altitud estación (m)",
   "propAuto": "Auto",
   "propElevSourceGps": "GPS",
-  "propElevSourceDem": "DEM"
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Básico",
+  "propTabAdvanced": "Avanzado"
 }

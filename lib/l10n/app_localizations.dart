@@ -22729,6 +22729,12 @@ abstract class AppLocalizations {
   /// **'RX 功率档位 (W)'**
   String get propRxTiers;
 
+  /// No description provided for @propTabBasic.
+  String get propTabBasic;
+
+  /// No description provided for @propTabAdvanced.
+  String get propTabAdvanced;
+
   /// No description provided for @propFrequency.
   ///
   /// In zh, this message translates to:

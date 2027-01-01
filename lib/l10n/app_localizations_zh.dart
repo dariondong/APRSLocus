@@ -12304,10 +12304,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get propHfLayer => "HF 灰线";
 
   @override
-  String get propModeRx => "RX 接收";
+  String get propModeRx => "接收";
 
   @override
-  String get propModeTx => "TX 发射";
+  String get propModeTx => "发射";
 
   @override
   String get propLegendRxTitle => "所需远端功率";
@@ -12325,7 +12325,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get propTxPower => "发射功率";
 
   @override
-  String get propRxTiers => "RX 功率档位 (W)";
+  String get propRxTiers => "接收功率档位 (W)";
+
+  @override
+  String get propTabBasic => "常用";
+
+  @override
+  String get propTabAdvanced => "高级";
 
   @override
   String get propFrequency => "频率 (MHz)";
@@ -24760,10 +24766,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get propHfLayer => "HF 灰線";
 
   @override
-  String get propModeRx => "RX 接收";
+  String get propModeRx => "接收";
 
   @override
-  String get propModeTx => "TX 發射";
+  String get propModeTx => "發射";
 
   @override
   String get propLegendRxTitle => "所需遠端功率";
@@ -24781,7 +24787,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get propTxPower => "發射功率";
 
   @override
-  String get propRxTiers => "RX 功率檔位 (W)";
+  String get propRxTiers => "接收功率檔位 (W)";
+
+  @override
+  String get propTabBasic => "常用";
+
+  @override
+  String get propTabAdvanced => "進階";
 
   @override
   String get propFrequency => "頻率 (MHz)";

@@ -755,12 +755,15 @@ class _MapPageViewState extends State<_MapPageView>
                 : 14.0) +
             padBottom +
             widget.bottomInset;
+        final bool propCompact =
+            (size.width - widget.leftInset - padRight) < 600.0;
+        final double propHudReserve = propCompact ? 96.0 : 112.0;
         final double railBottom = propActive
             ? math.min(
                 tools.roomForBottom
                     ? tools.barsTop - 8
                     : size.height - 14 - padBottom,
-                size.height - propDockBottom - 98.0,
+                size.height - propDockBottom - propHudReserve,
               )
             : (tools.roomForBottom
                 ? tools.barsTop - 8
@@ -1131,15 +1134,34 @@ class _MapPageViewState extends State<_MapPageView>
                             if (!ctrl.config.anyEnabled) {
                               return const SizedBox.shrink();
                             }
+                            final legendMaxH = math.max(
+                              96.0,
+                              size.height -
+                                  propDockBottom -
+                                  topBase -
+                                  (propCompact ? 110.0 : 130.0),
+                            );
+                            final inspected = ctrl.inspectedPoint;
                             return Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Align(
                                   alignment: Alignment.centerRight,
-                                  child: PropagationLegend(controller: ctrl),
+                                  child: PropagationLegend(
+                                    controller: ctrl,
+                                    compact: propCompact,
+                                    maxHeight: legendMaxH,
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
+                                if (inspected != null) ...[
+                                  const SizedBox(height: 6),
+                                  PropagationInspectStrip(
+                                    readout: inspected,
+                                    onClose: ctrl.clearInspection,
+                                  ),
+                                ],
+                                const SizedBox(height: 6),
                                 PropagationDock(
                                   controller: ctrl,
                                   onOpenConfig: _openPropagationConfig,
@@ -2905,6 +2927,7 @@ class _MapPageViewState extends State<_MapPageView>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black26,
       constraints: const BoxConstraints(maxWidth: 540),
       builder: (_) => PropagationConfigSheet(controller: ctrl),
     );

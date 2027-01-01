@@ -12500,10 +12500,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get propHfLayer => "HF グレーライン";
 
   @override
-  String get propModeRx => "RX 受信";
+  String get propModeRx => "受信";
 
   @override
-  String get propModeTx => "TX 送信";
+  String get propModeTx => "送信";
 
   @override
   String get propLegendRxTitle => "必要相手出力";
@@ -12521,7 +12521,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get propTxPower => "送信出力";
 
   @override
-  String get propRxTiers => "RX 出力区分 (W)";
+  String get propRxTiers => "受信出力区分 (W)";
+
+  @override
+  String get propTabBasic => "基本";
+
+  @override
+  String get propTabAdvanced => "詳細";
 
   @override
   String get propFrequency => "周波数 (MHz)";

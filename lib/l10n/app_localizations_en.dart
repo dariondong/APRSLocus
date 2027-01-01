@@ -12910,10 +12910,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get propHfLayer => "HF grayline";
 
   @override
-  String get propModeRx => "RX";
+  String get propModeRx => "Receive";
 
   @override
-  String get propModeTx => "TX";
+  String get propModeTx => "Transmit";
 
   @override
   String get propLegendRxTitle => "Required remote TX";
@@ -12931,7 +12931,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get propTxPower => "TX power";
 
   @override
-  String get propRxTiers => "RX power tiers (W)";
+  String get propRxTiers => "Receive power tiers (W)";
+
+  @override
+  String get propTabBasic => "Basic";
+
+  @override
+  String get propTabAdvanced => "Advanced";
 
   @override
   String get propFrequency => "Frequency (MHz)";

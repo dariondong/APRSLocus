@@ -12928,10 +12928,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get propHfLayer => "Garis abu HF";
 
   @override
-  String get propModeRx => "RX";
+  String get propModeRx => "Terima";
 
   @override
-  String get propModeTx => "TX";
+  String get propModeTx => "Kirim";
 
   @override
   String get propLegendRxTitle => "Daya TX lawan";
@@ -12949,7 +12949,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get propTxPower => "Daya TX";
 
   @override
-  String get propRxTiers => "Tingkat daya RX (W)";
+  String get propRxTiers => "Tingkat daya terima (W)";
+
+  @override
+  String get propTabBasic => "Dasar";
+
+  @override
+  String get propTabAdvanced => "Lanjutan";
 
   @override
   String get propFrequency => "Frekuensi (MHz)";

@@ -6255,14 +6255,14 @@
   "propSectionTitle": "附加图层",
   "propVhfLayer": "VHF/UHF 传播",
   "propHfLayer": "HF 灰线",
-  "propModeRx": "RX 接收",
-  "propModeTx": "TX 发射",
+  "propModeRx": "接收",
+  "propModeTx": "发射",
   "propLegendRxTitle": "所需远端功率",
   "propLegendTxTitle": "接收信号裕量",
   "propLegendHfTitle": "HF 传播",
   "propConfigTitle": "传播参数",
   "propTxPower": "发射功率",
-  "propRxTiers": "RX 功率档位 (W)",
+  "propRxTiers": "接收功率档位 (W)",
   "propFrequency": "频率 (MHz)",
   "propTxHeight": "本台天线高 (m)",
   "propRxHeight": "对端天线高 (m)",
@@ -6299,5 +6299,7 @@
   "propStationElevation": "所处海拔 (m)",
   "propAuto": "自动",
   "propElevSourceGps": "GPS",
-  "propElevSourceDem": "高程"
+  "propElevSourceDem": "高程",
+  "propTabBasic": "常用",
+  "propTabAdvanced": "高级"
 }

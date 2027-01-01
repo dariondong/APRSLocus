@@ -5506,14 +5506,14 @@
   "propSectionTitle": "Lapisan tambahan",
   "propVhfLayer": "Propagasi VHF/UHF",
   "propHfLayer": "Garis abu HF",
-  "propModeRx": "RX",
-  "propModeTx": "TX",
+  "propModeRx": "Terima",
+  "propModeTx": "Kirim",
   "propLegendRxTitle": "Daya TX lawan",
   "propLegendTxTitle": "Margin RX",
   "propLegendHfTitle": "Propagasi HF",
   "propConfigTitle": "Parameter propagasi",
   "propTxPower": "Daya TX",
-  "propRxTiers": "Tingkat daya RX (W)",
+  "propRxTiers": "Tingkat daya terima (W)",
   "propFrequency": "Frekuensi (MHz)",
   "propTxHeight": "Antena lokal (m)",
   "propRxHeight": "Antena lawan (m)",
@@ -5550,5 +5550,7 @@
   "propStationElevation": "Elevasi stasiun (m)",
   "propAuto": "Otomatis",
   "propElevSourceGps": "GPS",
-  "propElevSourceDem": "DEM"
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Dasar",
+  "propTabAdvanced": "Lanjutan"
 }
