@@ -12918,4 +12918,133 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get themePresetNewYear => "Tahun Baru";
 
+  @override
+  String get propSectionTitle => "Lapisan tambahan";
+
+  @override
+  String get propVhfLayer => "Propagasi VHF/UHF";
+
+  @override
+  String get propHfLayer => "Garis abu HF";
+
+  @override
+  String get propModeRx => "RX";
+
+  @override
+  String get propModeTx => "TX";
+
+  @override
+  String get propLegendRxTitle => "Daya TX lawan";
+
+  @override
+  String get propLegendTxTitle => "Margin RX";
+
+  @override
+  String get propLegendHfTitle => "Propagasi HF";
+
+  @override
+  String get propConfigTitle => "Parameter propagasi";
+
+  @override
+  String get propTxPower => "Daya TX";
+
+  @override
+  String get propRxTiers => "Tingkat daya RX (W)";
+
+  @override
+  String get propFrequency => "Frekuensi (MHz)";
+
+  @override
+  String get propTxHeight => "Antena lokal (m)";
+
+  @override
+  String get propRxHeight => "Antena lawan (m)";
+
+  @override
+  String get propTxGain => "Gain lokal (dBi)";
+
+  @override
+  String get propRxGain => "Gain lawan (dBi)";
+
+  @override
+  String get propCableLoss => "Rugi kabel (dB)";
+
+  @override
+  String get propRxSensitivity => "Sensitivitas RX (dBm)";
+
+  @override
+  String get propNoiseEnv => "Derau lingkungan";
+
+  @override
+  String get propNoiseQuietRural => "Pedesaan sunyi";
+
+  @override
+  String get propNoiseRural => "Pedesaan";
+
+  @override
+  String get propNoiseSuburban => "Pinggiran kota";
+
+  @override
+  String get propNoiseUrban => "Perkotaan";
+
+  @override
+  String get propRadius => "Radius";
+
+  @override
+  String get propOpacity => "Opasitas";
+
+  @override
+  String get propPalette => "Palet";
+
+  @override
+  String get propPaletteStandard => "Standar";
+
+  @override
+  String get propPaletteColorblind => "Ramah buta warna";
+
+  @override
+  String get propResetDefaults => "Reset";
+
+  @override
+  String get propTropoSub => "Sub-refraksi";
+
+  @override
+  String get propTropoStd => "Standar";
+
+  @override
+  String get propTropoSuper => "Super-refraksi";
+
+  @override
+  String get propTropoDuct => "Ducting";
+
+  @override
+  String get propWeatherStdHint => "Atmosfer standar";
+
+  @override
+  String get propErrDemOffline => "Tanpa ubin DEM";
+
+  @override
+  String get propErrDemLoad => "Gagal muat DEM";
+
+  @override
+  String get propRetry => "Coba lagi";
+
+  @override
+  String get propInspectLoss => "Rugi";
+
+  @override
+  String get propInspectRx => "Level";
+
+  @override
+  String get propInspectReqTx => "TX perlu";
+
+  @override
+  String get propApply => "Terapkan";
+
+  @override
+  String get propInvalidRange => "Di luar rentang";
+
+  @override
+  String get propInvalidTiers => "Tingkat harus naik";
+
 }

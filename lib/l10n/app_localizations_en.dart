@@ -12900,4 +12900,133 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get themePresetNewYear => "New Year";
 
+  @override
+  String get propSectionTitle => "Additional overlays";
+
+  @override
+  String get propVhfLayer => "VHF/UHF propagation";
+
+  @override
+  String get propHfLayer => "HF grayline";
+
+  @override
+  String get propModeRx => "RX";
+
+  @override
+  String get propModeTx => "TX";
+
+  @override
+  String get propLegendRxTitle => "Required remote TX";
+
+  @override
+  String get propLegendTxTitle => "RX signal margin";
+
+  @override
+  String get propLegendHfTitle => "HF propagation";
+
+  @override
+  String get propConfigTitle => "Propagation settings";
+
+  @override
+  String get propTxPower => "TX power";
+
+  @override
+  String get propRxTiers => "RX power tiers (W)";
+
+  @override
+  String get propFrequency => "Frequency (MHz)";
+
+  @override
+  String get propTxHeight => "Local antenna (m)";
+
+  @override
+  String get propRxHeight => "Remote antenna (m)";
+
+  @override
+  String get propTxGain => "Local gain (dBi)";
+
+  @override
+  String get propRxGain => "Remote gain (dBi)";
+
+  @override
+  String get propCableLoss => "Cable loss (dB)";
+
+  @override
+  String get propRxSensitivity => "RX sensitivity (dBm)";
+
+  @override
+  String get propNoiseEnv => "Noise floor";
+
+  @override
+  String get propNoiseQuietRural => "Quiet rural";
+
+  @override
+  String get propNoiseRural => "Rural";
+
+  @override
+  String get propNoiseSuburban => "Suburban";
+
+  @override
+  String get propNoiseUrban => "Urban";
+
+  @override
+  String get propRadius => "Radius";
+
+  @override
+  String get propOpacity => "Opacity";
+
+  @override
+  String get propPalette => "Palette";
+
+  @override
+  String get propPaletteStandard => "Standard";
+
+  @override
+  String get propPaletteColorblind => "Colorblind";
+
+  @override
+  String get propResetDefaults => "Reset";
+
+  @override
+  String get propTropoSub => "Sub-refraction";
+
+  @override
+  String get propTropoStd => "Standard";
+
+  @override
+  String get propTropoSuper => "Super-refraction";
+
+  @override
+  String get propTropoDuct => "Ducting";
+
+  @override
+  String get propWeatherStdHint => "Standard atmosphere";
+
+  @override
+  String get propErrDemOffline => "No cached DEM tiles";
+
+  @override
+  String get propErrDemLoad => "DEM load failed";
+
+  @override
+  String get propRetry => "Retry";
+
+  @override
+  String get propInspectLoss => "Loss";
+
+  @override
+  String get propInspectRx => "Level";
+
+  @override
+  String get propInspectReqTx => "Req TX";
+
+  @override
+  String get propApply => "Apply";
+
+  @override
+  String get propInvalidRange => "Out of range";
+
+  @override
+  String get propInvalidTiers => "Tiers must increase";
+
 }

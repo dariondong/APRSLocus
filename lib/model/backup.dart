@@ -118,6 +118,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'stationSort',
     'stationFilterJson',
     'mapHiddenTypes',
+    'propOverlayConfig',
     'applyFilterToMap',
     'mapFollowMode',
     'tileCacheOn',

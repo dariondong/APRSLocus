@@ -12294,6 +12294,135 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get themePresetNewYear => "新年";
 
+  @override
+  String get propSectionTitle => "附加图层";
+
+  @override
+  String get propVhfLayer => "VHF/UHF 传播";
+
+  @override
+  String get propHfLayer => "HF 灰线";
+
+  @override
+  String get propModeRx => "RX 接收";
+
+  @override
+  String get propModeTx => "TX 发射";
+
+  @override
+  String get propLegendRxTitle => "所需远端功率";
+
+  @override
+  String get propLegendTxTitle => "接收信号裕量";
+
+  @override
+  String get propLegendHfTitle => "HF 传播";
+
+  @override
+  String get propConfigTitle => "传播参数";
+
+  @override
+  String get propTxPower => "发射功率";
+
+  @override
+  String get propRxTiers => "RX 功率档位 (W)";
+
+  @override
+  String get propFrequency => "频率 (MHz)";
+
+  @override
+  String get propTxHeight => "本台天线高 (m)";
+
+  @override
+  String get propRxHeight => "对端天线高 (m)";
+
+  @override
+  String get propTxGain => "本台增益 (dBi)";
+
+  @override
+  String get propRxGain => "对端增益 (dBi)";
+
+  @override
+  String get propCableLoss => "馈线损耗 (dB)";
+
+  @override
+  String get propRxSensitivity => "接收灵敏度 (dBm)";
+
+  @override
+  String get propNoiseEnv => "环境底噪";
+
+  @override
+  String get propNoiseQuietRural => "极静乡村";
+
+  @override
+  String get propNoiseRural => "乡村";
+
+  @override
+  String get propNoiseSuburban => "郊区";
+
+  @override
+  String get propNoiseUrban => "城市";
+
+  @override
+  String get propRadius => "预测半径";
+
+  @override
+  String get propOpacity => "透明度";
+
+  @override
+  String get propPalette => "色带";
+
+  @override
+  String get propPaletteStandard => "标准";
+
+  @override
+  String get propPaletteColorblind => "色盲友好";
+
+  @override
+  String get propResetDefaults => "恢复默认";
+
+  @override
+  String get propTropoSub => "次折射";
+
+  @override
+  String get propTropoStd => "标准大气";
+
+  @override
+  String get propTropoSuper => "超折射";
+
+  @override
+  String get propTropoDuct => "大气波导";
+
+  @override
+  String get propWeatherStdHint => "无气象，按标准大气";
+
+  @override
+  String get propErrDemOffline => "离线无高程瓦片";
+
+  @override
+  String get propErrDemLoad => "高程加载失败";
+
+  @override
+  String get propRetry => "重试";
+
+  @override
+  String get propInspectLoss => "损耗";
+
+  @override
+  String get propInspectRx => "电平";
+
+  @override
+  String get propInspectReqTx => "需对端";
+
+  @override
+  String get propApply => "应用";
+
+  @override
+  String get propInvalidRange => "数值超出范围";
+
+  @override
+  String get propInvalidTiers => "档位须严格递增";
+
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -24610,5 +24739,134 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get themePresetNewYear => "新年";
+
+  @override
+  String get propSectionTitle => "附加圖層";
+
+  @override
+  String get propVhfLayer => "VHF/UHF 傳播";
+
+  @override
+  String get propHfLayer => "HF 灰線";
+
+  @override
+  String get propModeRx => "RX 接收";
+
+  @override
+  String get propModeTx => "TX 發射";
+
+  @override
+  String get propLegendRxTitle => "所需遠端功率";
+
+  @override
+  String get propLegendTxTitle => "接收訊號裕量";
+
+  @override
+  String get propLegendHfTitle => "HF 傳播";
+
+  @override
+  String get propConfigTitle => "傳播參數";
+
+  @override
+  String get propTxPower => "發射功率";
+
+  @override
+  String get propRxTiers => "RX 功率檔位 (W)";
+
+  @override
+  String get propFrequency => "頻率 (MHz)";
+
+  @override
+  String get propTxHeight => "本台天線高 (m)";
+
+  @override
+  String get propRxHeight => "對端天線高 (m)";
+
+  @override
+  String get propTxGain => "本台增益 (dBi)";
+
+  @override
+  String get propRxGain => "對端增益 (dBi)";
+
+  @override
+  String get propCableLoss => "饋線損耗 (dB)";
+
+  @override
+  String get propRxSensitivity => "接收靈敏度 (dBm)";
+
+  @override
+  String get propNoiseEnv => "環境底噪";
+
+  @override
+  String get propNoiseQuietRural => "極靜鄉村";
+
+  @override
+  String get propNoiseRural => "鄉村";
+
+  @override
+  String get propNoiseSuburban => "郊區";
+
+  @override
+  String get propNoiseUrban => "城市";
+
+  @override
+  String get propRadius => "預測半徑";
+
+  @override
+  String get propOpacity => "透明度";
+
+  @override
+  String get propPalette => "色帶";
+
+  @override
+  String get propPaletteStandard => "標準";
+
+  @override
+  String get propPaletteColorblind => "色盲友善";
+
+  @override
+  String get propResetDefaults => "恢復預設";
+
+  @override
+  String get propTropoSub => "次折射";
+
+  @override
+  String get propTropoStd => "標準大氣";
+
+  @override
+  String get propTropoSuper => "超折射";
+
+  @override
+  String get propTropoDuct => "大氣波導";
+
+  @override
+  String get propWeatherStdHint => "無氣象，按標準大氣";
+
+  @override
+  String get propErrDemOffline => "離線無高程瓦片";
+
+  @override
+  String get propErrDemLoad => "高程載入失敗";
+
+  @override
+  String get propRetry => "重試";
+
+  @override
+  String get propInspectLoss => "損耗";
+
+  @override
+  String get propInspectRx => "電平";
+
+  @override
+  String get propInspectReqTx => "需對端";
+
+  @override
+  String get propApply => "套用";
+
+  @override
+  String get propInvalidRange => "數值超出範圍";
+
+  @override
+  String get propInvalidTiers => "檔位須嚴格遞增";
 
 }

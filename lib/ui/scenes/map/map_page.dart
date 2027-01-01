@@ -15,7 +15,14 @@ import '../../../utils/geo.dart';
 import '../../../utils/pos_quality.dart';
 import '../settings/settings_pages.dart';
 import 'map_links.dart';
-import 'propagation_sheet.dart';
+import '../../../domain/radio/propagation_forecast.dart';
+import '../../../domain/repositories/hf_repository.dart';
+import '../../../domain/repositories/propagation_repository.dart';
+import 'propagation_config_sheet.dart';
+import 'propagation_controller.dart';
+import 'propagation_dock.dart';
+import 'propagation_legend.dart';
+import 'propagation_overlay.dart';
 import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
@@ -219,6 +226,8 @@ class _MapPageViewState extends State<_MapPageView>
   int _lastStrategyJumpSeq = 0;
   int _lastPickSeq = -1;
   bool _pickMode = false;
+  PropagationController? _propCtrl;
+  Listenable? _propRepaint;
 
   @override
   void initState() {
@@ -294,6 +303,37 @@ class _MapPageViewState extends State<_MapPageView>
   List<Station>? _frozenStations;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_propCtrl == null) {
+      _propCtrl = PropagationController(
+        repository: context.read<PropagationRepository>(),
+        hfRepository: context.read<HfRepository>(),
+      );
+      _propRepaint = Listenable.merge([_propCtrl!, _viewport]);
+    }
+  }
+
+  void _syncPropagationOrigin(Size size) {
+    final ctrl = _propCtrl;
+    if (ctrl == null || !ctrl.config.anyEnabled) return;
+    double lat;
+    double lng;
+    if (_st.myHasFix && _st.myLat != null && _st.myLng != null) {
+      lat = _st.myLat!;
+      lng = _st.myLng!;
+    } else if (size.width > 0 && size.height > 0) {
+      final center = _screenToLatLng(size.center(Offset.zero), size);
+      lat = center.$1;
+      lng = center.$2;
+    } else {
+      lat = _baseLat;
+      lng = _baseLng;
+    }
+    ctrl.setOrigin(lat, lng, offlineOnly: _st.offlineOnly);
+  }
+
+  @override
   void didUpdateWidget(covariant _MapPageView old) {
     super.didUpdateWidget(old);
     if (old.frozen && !widget.frozen) {
@@ -307,6 +347,8 @@ class _MapPageViewState extends State<_MapPageView>
     _viewport.removeListener(_onViewportChanged);
     _heatCtrl?.dispose();
     _heatCtrl = null;
+    _propCtrl?.dispose();
+    _propCtrl = null;
     _viewport.dispose();
     _pulse.dispose();
     _rotCtrl.dispose();
@@ -697,9 +739,27 @@ class _MapPageViewState extends State<_MapPageView>
         final double topBase = tools.topBase;
         final bool roomForBottom = tools.roomForBottom;
         final double rightGutter = tools.rightGutter;
-        final double railBottom = tools.roomForBottom
-            ? tools.barsTop - 8
-            : size.height - 14 - padBottom;
+        final bool propActive = _propCtrl?.config.anyEnabled ?? false;
+        if (propActive) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _syncPropagationOrigin(size);
+          });
+        }
+        final double propDockBottom = (roomForBottom
+                ? (_st.connected && _st.myHasFix ? 108.0 : 54.0)
+                : 14.0) +
+            padBottom +
+            widget.bottomInset;
+        final double railBottom = propActive
+            ? math.min(
+                tools.roomForBottom
+                    ? tools.barsTop - 8
+                    : size.height - 14 - padBottom,
+                size.height - propDockBottom - 98.0,
+              )
+            : (tools.roomForBottom
+                ? tools.barsTop - 8
+                : size.height - 14 - padBottom);
         _ovClip = _OverlayInsetClipper(
           left: widget.leftInset,
           top: widget.topInset,
@@ -870,6 +930,71 @@ class _MapPageViewState extends State<_MapPageView>
                   ),
                 ),
               ),
+            if (!_usePluginMap && _propCtrl != null)
+              ListenableBuilder(
+                listenable: _propCtrl!,
+                builder: (_, _) {
+                  final ctrl = _propCtrl!;
+                  final cfg = ctrl.config;
+                  if (!cfg.anyEnabled) return const SizedBox.shrink();
+                  final st = ctrl.state;
+                  final vhfImage = switch (st) {
+                    PropagationReady(:final image) => image,
+                    PropagationLoading(:final previousImage) => previousImage,
+                    _ => null,
+                  };
+                  final vhfBounds = switch (st) {
+                    PropagationReady(:final grid) => grid.bounds,
+                    PropagationLoading(:final previousBounds) => previousBounds,
+                    _ => null,
+                  };
+                  return IgnorePointer(
+                    child: ClipRect(
+                      clipper: _ovClip,
+                      child: Stack(
+                        children: [
+                          if (cfg.hfEnabled)
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                size: size,
+                                painter: HfGraylineOverlayPainter(
+                                  forecast: PropagationForecast(
+                                    hf: ctrl.hfNow,
+                                    bandName: cfg.activeHfBand.wireName,
+                                  ),
+                                  atUtc: ctrl.selectedTimeUtc,
+                                  viewport: _viewport,
+                                  mapType: _currentMapType,
+                                  opacity: cfg.opacity,
+                                  repaint: _propRepaint,
+                                ),
+                              ),
+                            ),
+                          if (cfg.vhfEnabled &&
+                              vhfImage != null &&
+                              vhfBounds != null)
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                size: size,
+                                painter: VhfPropagationOverlayPainter(
+                                  image: vhfImage,
+                                  bounds: vhfBounds,
+                                  viewport: _viewport,
+                                  mapType: _currentMapType,
+                                  originLat: ctrl.originLat,
+                                  originLng: ctrl.originLng,
+                                  inspectedLat: ctrl.inspectedPoint?.lat,
+                                  inspectedLng: ctrl.inspectedPoint?.lng,
+                                  repaint: _propRepaint,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             if (!_usePluginMap && _st.satelliteMode && _st.satSelected != null)
               IgnorePointer(
                 child: ClipRect(
@@ -979,6 +1104,36 @@ class _MapPageViewState extends State<_MapPageView>
                         child: ListenableBuilder(
                           listenable: Listenable.merge([_hover, _viewport]),
                           builder: (_, _) => _bottomControls(_hover.value),
+                        ),
+                      ),
+                    if (_propCtrl != null)
+                      Positioned(
+                        left: 14 + widget.leftInset,
+                        right: 14 + padRight,
+                        bottom: propDockBottom,
+                        child: ListenableBuilder(
+                          listenable: _propCtrl!,
+                          builder: (_, _) {
+                            final ctrl = _propCtrl!;
+                            if (!ctrl.config.anyEnabled) {
+                              return const SizedBox.shrink();
+                            }
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: PropagationLegend(controller: ctrl),
+                                ),
+                                const SizedBox(height: 8),
+                                PropagationDock(
+                                  controller: ctrl,
+                                  onOpenConfig: _openPropagationConfig,
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     if (_st.mapCenterCoord)
@@ -1740,6 +1895,14 @@ class _MapPageViewState extends State<_MapPageView>
       return;
     }
     setState(() => _selected = null);
+    final ctrl = _propCtrl;
+    if (ctrl != null && ctrl.config.vhfEnabled && !_lastSize.isEmpty) {
+      final (lat, lng) = _screenToLatLng(
+        _canvasToPage(pos, _lastSize),
+        _lastSize,
+      );
+      ctrl.inspectAt(lat, lng);
+    }
   }
 
   void _handleMapLatLng(double lat, double lng) {
@@ -2722,30 +2885,15 @@ class _MapPageViewState extends State<_MapPageView>
     });
   }
 
-  void _openPropagationLayer() {
-    final size = _lastSize;
-    final center = size.width > 0 && size.height > 0
-        ? _screenToLatLng(size.center(Offset.zero), size)
-        : (_baseLat, _baseLng);
-    final mapType = MapType.values.firstWhere(
-      (t) => t.name == _st.mapType,
-      orElse: () => MapType.gaode,
-    );
+  void _openPropagationConfig() {
+    final ctrl = _propCtrl;
+    if (ctrl == null) return;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 540),
-      builder: (_) => PropagationSheet(
-        centerLat: center.$1,
-        centerLng: center.$2,
-        zoom: _zoom,
-        mapType: mapType.canDownloadOffline || mapType.isCustom
-            ? mapType
-            : MapType.gaode,
-        cacheEnabled: _st.tileCacheOn,
-        offlineOnly: _st.offlineOnly,
-      ),
+      builder: (_) => PropagationConfigSheet(controller: ctrl),
     );
   }
 
@@ -3225,33 +3373,122 @@ class _MapPageViewState extends State<_MapPageView>
                 ),
               ),
             Divider(height: 14, color: C.border),
-            GestureDetector(
-              onTap: () {
-                onClose();
-                _openPropagationLayer();
-              },
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    Icon(Icons.waves_rounded, size: 16, color: C.blue),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        S.of(context).propagationLayer,
-                        style: ts(12, w: FontWeight.w600),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: C.grey,
-                    ),
-                  ],
-                ),
-              ),
+            Text(
+              S.of(context).propSectionTitle,
+              style: ts(11, w: FontWeight.w600, c: C.slate),
             ),
+            const SizedBox(height: 6),
+            if (_propCtrl != null)
+              ListenableBuilder(
+                listenable: _propCtrl!,
+                builder: (_, _) {
+                  final ctrl = _propCtrl!;
+                  final cfg = ctrl.config;
+                  Widget buildToggleRow({
+                    required String label,
+                    required bool enabled,
+                    required Color accent,
+                    required VoidCallback onToggle,
+                    VoidCallback? onSettings,
+                  }) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                onToggle();
+                                setMenuState(() {});
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: Text(
+                                label,
+                                style: ts(12, w: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                          if (onSettings != null && enabled)
+                            GestureDetector(
+                              onTap: () {
+                                onClose();
+                                onSettings();
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                child: Icon(
+                                  Icons.tune_rounded,
+                                  size: 16,
+                                  color: C.blue,
+                                ),
+                              ),
+                            ),
+                          GestureDetector(
+                            onTap: () {
+                              onToggle();
+                              setMenuState(() {});
+                            },
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              width: 38,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: enabled
+                                    ? accent.withValues(alpha: 0.25)
+                                    : C.greyBg,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Align(
+                                alignment: enabled
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  decoration: BoxDecoration(
+                                    color: enabled ? accent : C.grey,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      buildToggleRow(
+                        label: S.of(context).propVhfLayer,
+                        enabled: cfg.vhfEnabled,
+                        accent: C.blue,
+                        onToggle: () {
+                          final nextOn = !cfg.vhfEnabled;
+                          if (nextOn) _syncPropagationOrigin(_lastSize);
+                          ctrl.updateConfig(cfg.copyWith(vhfEnabled: nextOn));
+                        },
+                        onSettings: _openPropagationConfig,
+                      ),
+                      buildToggleRow(
+                        label: S.of(context).propHfLayer,
+                        enabled: cfg.hfEnabled,
+                        accent: C.orange,
+                        onToggle: () {
+                          final nextOn = !cfg.hfEnabled;
+                          if (nextOn) _syncPropagationOrigin(_lastSize);
+                          ctrl.updateConfig(cfg.copyWith(hfEnabled: nextOn));
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),

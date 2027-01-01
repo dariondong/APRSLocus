@@ -1,0 +1,511 @@
+import 'dart:math' as math;
+
+enum PropagationMode {
+  tx('tx'),
+  rx('rx');
+
+  const PropagationMode(this.wireName);
+
+  final String wireName;
+
+  static PropagationMode fromWireName(String raw) {
+    return switch (raw) {
+      'tx' => PropagationMode.tx,
+      'rx' => PropagationMode.rx,
+      _ => throw FormatException('Unknown PropagationMode: $raw'),
+    };
+  }
+}
+
+enum PropagationBand {
+  m6('6m', '6m', 50.62, false),
+  m2('2m', '2m', 144.64, false),
+  cm70('70cm', '70cm', 431.04, false),
+  hf80_40('80m-40m', '80m/40m', 7.05, true),
+  hf30_20('30m-20m', '30m/20m', 10.1476, true),
+  hf17_15('17m-15m', '17m/15m', 18.10, true),
+  hf12_10('12m-10m', '12m/10m', 28.12, true);
+
+  const PropagationBand(
+    this.wireName,
+    this.label,
+    this.defaultFreqMhz,
+    this.isHf,
+  );
+
+  final String wireName;
+  final String label;
+  final double defaultFreqMhz;
+  final bool isHf;
+
+  static const List<PropagationBand> vhfUhfBands = [m6, m2, cm70];
+
+  static const List<PropagationBand> hfBands = [
+    hf80_40,
+    hf30_20,
+    hf17_15,
+    hf12_10,
+  ];
+
+  static PropagationBand fromWireName(String raw) {
+    for (final band in values) {
+      if (band.wireName == raw) return band;
+    }
+    throw FormatException('Unknown PropagationBand: $raw');
+  }
+}
+
+enum NoiseEnvironment {
+  quietRural('quiet_rural', 53.6, 28.6),
+  rural('rural', 67.2, 27.7),
+  suburban('suburban', 72.5, 27.7),
+  urban('urban', 76.8, 27.7);
+
+  const NoiseEnvironment(this.wireName, this.c, this.d);
+
+  final String wireName;
+  final double c;
+  final double d;
+
+  double manMadeNoiseFigureDb(double freqMhz) {
+    if (!freqMhz.isFinite || freqMhz <= 0) {
+      throw RangeError.value(freqMhz, 'freqMhz', 'must be positive and finite');
+    }
+    return c - d * (math.log(freqMhz) / math.ln10);
+  }
+
+  static NoiseEnvironment fromWireName(String raw) {
+    for (final env in values) {
+      if (env.wireName == raw) return env;
+    }
+    throw FormatException('Unknown NoiseEnvironment: $raw');
+  }
+}
+
+enum PropagationPalette {
+  standard('standard'),
+  colorblind('colorblind');
+
+  const PropagationPalette(this.wireName);
+
+  final String wireName;
+
+  static PropagationPalette fromWireName(String raw) {
+    return switch (raw) {
+      'standard' => PropagationPalette.standard,
+      'colorblind' => PropagationPalette.colorblind,
+      _ => throw FormatException('Unknown PropagationPalette: $raw'),
+    };
+  }
+}
+
+class RxPowerTier {
+  RxPowerTier({required this.maxWatts}) {
+    if (!maxWatts.isFinite || maxWatts <= 0) {
+      throw RangeError.value(maxWatts, 'maxWatts', 'must be positive and finite');
+    }
+  }
+
+  final double maxWatts;
+
+  double get maxDbm => 30.0 + 10.0 * (math.log(maxWatts) / math.ln10);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RxPowerTier && other.maxWatts == maxWatts;
+
+  @override
+  int get hashCode => maxWatts.hashCode;
+}
+
+class BandRfConfig {
+  BandRfConfig({
+    required this.freqMhz,
+    required this.txPowerWatts,
+    required this.txHeightM,
+    required this.rxHeightM,
+    required this.txGainDbi,
+    required this.rxGainDbi,
+    required this.cableLossDb,
+    required this.rxSensitivityDbm,
+    required this.noiseEnv,
+  }) {
+    if (!freqMhz.isFinite || freqMhz < 30.0 || freqMhz > 6000.0) {
+      throw RangeError.value(freqMhz, 'freqMhz', 'must be in [30, 6000] MHz');
+    }
+    if (!txPowerWatts.isFinite || txPowerWatts <= 0 || txPowerWatts > 2000.0) {
+      throw RangeError.value(
+        txPowerWatts,
+        'txPowerWatts',
+        'must be in (0, 2000] W',
+      );
+    }
+    if (!txHeightM.isFinite || txHeightM < 1.0 || txHeightM > 3000.0) {
+      throw RangeError.value(txHeightM, 'txHeightM', 'must be in [1, 3000] m');
+    }
+    if (!rxHeightM.isFinite || rxHeightM < 1.0 || rxHeightM > 3000.0) {
+      throw RangeError.value(rxHeightM, 'rxHeightM', 'must be in [1, 3000] m');
+    }
+    if (!txGainDbi.isFinite || txGainDbi < -10.0 || txGainDbi > 40.0) {
+      throw RangeError.value(txGainDbi, 'txGainDbi', 'must be in [-10, 40] dBi');
+    }
+    if (!rxGainDbi.isFinite || rxGainDbi < -10.0 || rxGainDbi > 40.0) {
+      throw RangeError.value(rxGainDbi, 'rxGainDbi', 'must be in [-10, 40] dBi');
+    }
+    if (!cableLossDb.isFinite || cableLossDb < 0.0 || cableLossDb > 30.0) {
+      throw RangeError.value(cableLossDb, 'cableLossDb', 'must be in [0, 30] dB');
+    }
+    if (!rxSensitivityDbm.isFinite ||
+        rxSensitivityDbm < -150.0 ||
+        rxSensitivityDbm > -50.0) {
+      throw RangeError.value(
+        rxSensitivityDbm,
+        'rxSensitivityDbm',
+        'must be in [-150, -50] dBm',
+      );
+    }
+  }
+
+  factory BandRfConfig.preset(PropagationBand band) {
+    return switch (band) {
+      PropagationBand.m6 => BandRfConfig(
+          freqMhz: 50.62,
+          txPowerWatts: 25.0,
+          txHeightM: 10.0,
+          rxHeightM: 2.0,
+          txGainDbi: 2.15,
+          rxGainDbi: 0.0,
+          cableLossDb: 1.0,
+          rxSensitivityDbm: -120.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.m2 => BandRfConfig(
+          freqMhz: 144.64,
+          txPowerWatts: 5.0,
+          txHeightM: 10.0,
+          rxHeightM: 2.0,
+          txGainDbi: 3.0,
+          rxGainDbi: 0.0,
+          cableLossDb: 1.5,
+          rxSensitivityDbm: -120.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.cm70 => BandRfConfig(
+          freqMhz: 431.04,
+          txPowerWatts: 5.0,
+          txHeightM: 10.0,
+          rxHeightM: 2.0,
+          txGainDbi: 5.0,
+          rxGainDbi: 0.0,
+          cableLossDb: 2.5,
+          rxSensitivityDbm: -120.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.hf80_40 ||
+      PropagationBand.hf30_20 ||
+      PropagationBand.hf17_15 ||
+      PropagationBand.hf12_10 =>
+        throw ArgumentError.value(band, 'band', 'BandRfConfig is VHF/UHF only'),
+    };
+  }
+
+  final double freqMhz;
+  final double txPowerWatts;
+  final double txHeightM;
+  final double rxHeightM;
+  final double txGainDbi;
+  final double rxGainDbi;
+  final double cableLossDb;
+  final double rxSensitivityDbm;
+  final NoiseEnvironment noiseEnv;
+
+  double get txPowerDbm =>
+      30.0 + 10.0 * (math.log(txPowerWatts) / math.ln10);
+
+  double get effectiveRxSensitivityDbm {
+    const double channelBandwidthHz = 12500.0;
+    const double sinadMarginDb = 12.0;
+    const double rxInternalNfDb = 6.0;
+    final double thermalDbm =
+        -174.0 + 10.0 * (math.log(channelBandwidthHz) / math.ln10);
+    final double famDb = noiseEnv.manMadeNoiseFigureDb(freqMhz);
+    final double extLinear = math.pow(10.0, famDb / 10.0).toDouble();
+    final double intLinear = math.pow(10.0, rxInternalNfDb / 10.0).toDouble();
+    final double totalNfDb =
+        10.0 * (math.log(math.max(1.0, extLinear + intLinear - 1.0)) / math.ln10);
+    final double noiseLimitedDbm = thermalDbm + totalNfDb + sinadMarginDb;
+    return math.max(rxSensitivityDbm, noiseLimitedDbm);
+  }
+
+  BandRfConfig copyWith({
+    double? freqMhz,
+    double? txPowerWatts,
+    double? txHeightM,
+    double? rxHeightM,
+    double? txGainDbi,
+    double? rxGainDbi,
+    double? cableLossDb,
+    double? rxSensitivityDbm,
+    NoiseEnvironment? noiseEnv,
+  }) {
+    return BandRfConfig(
+      freqMhz: freqMhz ?? this.freqMhz,
+      txPowerWatts: txPowerWatts ?? this.txPowerWatts,
+      txHeightM: txHeightM ?? this.txHeightM,
+      rxHeightM: rxHeightM ?? this.rxHeightM,
+      txGainDbi: txGainDbi ?? this.txGainDbi,
+      rxGainDbi: rxGainDbi ?? this.rxGainDbi,
+      cableLossDb: cableLossDb ?? this.cableLossDb,
+      rxSensitivityDbm: rxSensitivityDbm ?? this.rxSensitivityDbm,
+      noiseEnv: noiseEnv ?? this.noiseEnv,
+    );
+  }
+
+  Map<String, Object> toJson() => {
+        'freqMhz': freqMhz,
+        'txPowerWatts': txPowerWatts,
+        'txHeightM': txHeightM,
+        'rxHeightM': rxHeightM,
+        'txGainDbi': txGainDbi,
+        'rxGainDbi': rxGainDbi,
+        'cableLossDb': cableLossDb,
+        'rxSensitivityDbm': rxSensitivityDbm,
+        'noiseEnv': noiseEnv.wireName,
+      };
+
+  static BandRfConfig fromJson(Map<String, dynamic> map) {
+    return BandRfConfig(
+      freqMhz: (map['freqMhz'] as num).toDouble(),
+      txPowerWatts: (map['txPowerWatts'] as num).toDouble(),
+      txHeightM: (map['txHeightM'] as num).toDouble(),
+      rxHeightM: (map['rxHeightM'] as num).toDouble(),
+      txGainDbi: (map['txGainDbi'] as num).toDouble(),
+      rxGainDbi: (map['rxGainDbi'] as num).toDouble(),
+      cableLossDb: (map['cableLossDb'] as num).toDouble(),
+      rxSensitivityDbm: (map['rxSensitivityDbm'] as num).toDouble(),
+      noiseEnv: NoiseEnvironment.fromWireName(map['noiseEnv'] as String),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BandRfConfig &&
+          other.freqMhz == freqMhz &&
+          other.txPowerWatts == txPowerWatts &&
+          other.txHeightM == txHeightM &&
+          other.rxHeightM == rxHeightM &&
+          other.txGainDbi == txGainDbi &&
+          other.rxGainDbi == rxGainDbi &&
+          other.cableLossDb == cableLossDb &&
+          other.rxSensitivityDbm == rxSensitivityDbm &&
+          other.noiseEnv == noiseEnv;
+
+  @override
+  int get hashCode => Object.hash(
+        freqMhz,
+        txPowerWatts,
+        txHeightM,
+        rxHeightM,
+        txGainDbi,
+        rxGainDbi,
+        cableLossDb,
+        rxSensitivityDbm,
+        noiseEnv,
+      );
+}
+
+class PropagationOverlayConfig {
+  PropagationOverlayConfig({
+    required this.vhfEnabled,
+    required this.hfEnabled,
+    required this.activeVhfBand,
+    required this.activeHfBand,
+    required this.mode,
+    required this.opacity,
+    required this.palette,
+    required this.rxTiers,
+    required this.perBandConfigs,
+    required this.radiusKm,
+    required this.timePercent,
+    required this.locationPercent,
+    required this.demUrlTemplate,
+  }) {
+    if (activeVhfBand.isHf) {
+      throw ArgumentError.value(activeVhfBand, 'activeVhfBand', 'must be VHF/UHF');
+    }
+    if (!activeHfBand.isHf) {
+      throw ArgumentError.value(activeHfBand, 'activeHfBand', 'must be HF');
+    }
+    if (!opacity.isFinite || opacity < 0.1 || opacity > 0.85) {
+      throw RangeError.value(opacity, 'opacity', 'must be in [0.1, 0.85]');
+    }
+    if (rxTiers.length < 2 || rxTiers.length > 6) {
+      throw RangeError.value(rxTiers.length, 'rxTiers', 'must have 2..6 tiers');
+    }
+    for (var i = 1; i < rxTiers.length; i++) {
+      if (rxTiers[i].maxWatts <= rxTiers[i - 1].maxWatts) {
+        throw ArgumentError('rxTiers must be strictly ascending');
+      }
+    }
+    for (final b in PropagationBand.vhfUhfBands) {
+      if (!perBandConfigs.containsKey(b)) {
+        throw ArgumentError('Missing BandRfConfig for ${b.wireName}');
+      }
+    }
+    if (!radiusKm.isFinite || radiusKm < 10.0 || radiusKm > 300.0) {
+      throw RangeError.value(radiusKm, 'radiusKm', 'must be in [10, 300] km');
+    }
+    if (!timePercent.isFinite || timePercent < 1.0 || timePercent > 50.0) {
+      throw RangeError.value(timePercent, 'timePercent', 'must be in [1, 50]');
+    }
+    if (!locationPercent.isFinite ||
+        locationPercent < 1.0 ||
+        locationPercent > 99.0) {
+      throw RangeError.value(
+        locationPercent,
+        'locationPercent',
+        'must be in [1, 99]',
+      );
+    }
+    if (demUrlTemplate.isEmpty) {
+      throw ArgumentError.value(demUrlTemplate, 'demUrlTemplate', 'non-empty');
+    }
+  }
+
+  static const String defaultDemUrlTemplate =
+      'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+
+  static List<RxPowerTier> defaultRxTiers() => [
+        RxPowerTier(maxWatts: 1.0),
+        RxPowerTier(maxWatts: 5.0),
+        RxPowerTier(maxWatts: 25.0),
+        RxPowerTier(maxWatts: 50.0),
+        RxPowerTier(maxWatts: 100.0),
+      ];
+
+  factory PropagationOverlayConfig.defaults() {
+    return PropagationOverlayConfig(
+      vhfEnabled: false,
+      hfEnabled: false,
+      activeVhfBand: PropagationBand.m2,
+      activeHfBand: PropagationBand.hf30_20,
+      mode: PropagationMode.rx,
+      opacity: 0.42,
+      palette: PropagationPalette.standard,
+      rxTiers: defaultRxTiers(),
+      perBandConfigs: {
+        for (final b in PropagationBand.vhfUhfBands) b: BandRfConfig.preset(b),
+      },
+      radiusKm: 120.0,
+      timePercent: 50.0,
+      locationPercent: 50.0,
+      demUrlTemplate: defaultDemUrlTemplate,
+    );
+  }
+
+  final bool vhfEnabled;
+  final bool hfEnabled;
+  final PropagationBand activeVhfBand;
+  final PropagationBand activeHfBand;
+  final PropagationMode mode;
+  final double opacity;
+  final PropagationPalette palette;
+  final List<RxPowerTier> rxTiers;
+  final Map<PropagationBand, BandRfConfig> perBandConfigs;
+  final double radiusKm;
+  final double timePercent;
+  final double locationPercent;
+  final String demUrlTemplate;
+
+  bool get anyEnabled => vhfEnabled || hfEnabled;
+
+  BandRfConfig get activeBandConfig => perBandConfigs[activeVhfBand]!;
+
+  PropagationOverlayConfig copyWith({
+    bool? vhfEnabled,
+    bool? hfEnabled,
+    PropagationBand? activeVhfBand,
+    PropagationBand? activeHfBand,
+    PropagationMode? mode,
+    double? opacity,
+    PropagationPalette? palette,
+    List<RxPowerTier>? rxTiers,
+    Map<PropagationBand, BandRfConfig>? perBandConfigs,
+    double? radiusKm,
+    double? timePercent,
+    double? locationPercent,
+    String? demUrlTemplate,
+  }) {
+    return PropagationOverlayConfig(
+      vhfEnabled: vhfEnabled ?? this.vhfEnabled,
+      hfEnabled: hfEnabled ?? this.hfEnabled,
+      activeVhfBand: activeVhfBand ?? this.activeVhfBand,
+      activeHfBand: activeHfBand ?? this.activeHfBand,
+      mode: mode ?? this.mode,
+      opacity: opacity ?? this.opacity,
+      palette: palette ?? this.palette,
+      rxTiers: rxTiers ?? this.rxTiers,
+      perBandConfigs: perBandConfigs ?? this.perBandConfigs,
+      radiusKm: radiusKm ?? this.radiusKm,
+      timePercent: timePercent ?? this.timePercent,
+      locationPercent: locationPercent ?? this.locationPercent,
+      demUrlTemplate: demUrlTemplate ?? this.demUrlTemplate,
+    );
+  }
+
+  PropagationOverlayConfig withActiveBandConfig(BandRfConfig updated) {
+    final next = Map<PropagationBand, BandRfConfig>.of(perBandConfigs);
+    next[activeVhfBand] = updated;
+    return copyWith(perBandConfigs: next);
+  }
+
+  Map<String, Object> toJson() => {
+        'vhfEnabled': vhfEnabled,
+        'hfEnabled': hfEnabled,
+        'activeVhfBand': activeVhfBand.wireName,
+        'activeHfBand': activeHfBand.wireName,
+        'mode': mode.wireName,
+        'opacity': opacity,
+        'palette': palette.wireName,
+        'rxTiers': [for (final t in rxTiers) t.maxWatts],
+        'perBandConfigs': {
+          for (final entry in perBandConfigs.entries)
+            entry.key.wireName: entry.value.toJson(),
+        },
+        'radiusKm': radiusKm,
+        'timePercent': timePercent,
+        'locationPercent': locationPercent,
+        'demUrlTemplate': demUrlTemplate,
+      };
+
+  static PropagationOverlayConfig fromJson(Map<String, dynamic> map) {
+    final rawTiers = (map['rxTiers'] as List<dynamic>)
+        .map((v) => RxPowerTier(maxWatts: (v as num).toDouble()))
+        .toList();
+    final rawBands = map['perBandConfigs'] as Map<String, dynamic>;
+    final perBand = <PropagationBand, BandRfConfig>{};
+    for (final entry in rawBands.entries) {
+      final band = PropagationBand.fromWireName(entry.key);
+      perBand[band] = BandRfConfig.fromJson(
+        entry.value as Map<String, dynamic>,
+      );
+    }
+    return PropagationOverlayConfig(
+      vhfEnabled: map['vhfEnabled'] as bool,
+      hfEnabled: map['hfEnabled'] as bool,
+      activeVhfBand: PropagationBand.fromWireName(map['activeVhfBand'] as String),
+      activeHfBand: PropagationBand.fromWireName(map['activeHfBand'] as String),
+      mode: PropagationMode.fromWireName(map['mode'] as String),
+      opacity: (map['opacity'] as num).toDouble(),
+      palette: PropagationPalette.fromWireName(map['palette'] as String),
+      rxTiers: rawTiers,
+      perBandConfigs: perBand,
+      radiusKm: (map['radiusKm'] as num).toDouble(),
+      timePercent: (map['timePercent'] as num).toDouble(),
+      locationPercent: (map['locationPercent'] as num).toDouble(),
+      demUrlTemplate: map['demUrlTemplate'] as String,
+    );
+  }
+}

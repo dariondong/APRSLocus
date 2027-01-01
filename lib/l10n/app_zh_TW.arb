@@ -6071,9 +6071,67 @@
   "gpsDebugEmpty": "暫無記錄。開啟上方開關並等待定位，或切換前後台、檢查定位服務後重試。",
   "gpsDebugOff": "記錄已關閉；開啟上方開關後開始記錄。",
   "gpsDebugCheck": "檢查定位服務",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。",
   "beaconIncludePressure": "氣壓",
   "beaconPressureHint": "Android 氣壓計讀數（hPa）。開啟後信標備註追加 BARO=1013.2hPa；沒有氣壓計或還沒讀到就不發。",
-  "themePresetNewYear": "新年"
+  "themePresetNewYear": "新年",
+  "propSectionTitle": "附加圖層",
+  "propVhfLayer": "VHF/UHF 傳播",
+  "propHfLayer": "HF 灰線",
+  "propModeRx": "RX 接收",
+  "propModeTx": "TX 發射",
+  "propLegendRxTitle": "所需遠端功率",
+  "propLegendTxTitle": "接收訊號裕量",
+  "propLegendHfTitle": "HF 傳播",
+  "propConfigTitle": "傳播參數",
+  "propTxPower": "發射功率",
+  "propRxTiers": "RX 功率檔位 (W)",
+  "propFrequency": "頻率 (MHz)",
+  "propTxHeight": "本台天線高 (m)",
+  "propRxHeight": "對端天線高 (m)",
+  "propTxGain": "本台增益 (dBi)",
+  "propRxGain": "對端增益 (dBi)",
+  "propCableLoss": "饋線損耗 (dB)",
+  "propRxSensitivity": "接收靈敏度 (dBm)",
+  "propNoiseEnv": "環境底噪",
+  "propNoiseQuietRural": "極靜鄉村",
+  "propNoiseRural": "鄉村",
+  "propNoiseSuburban": "郊區",
+  "propNoiseUrban": "城市",
+  "propRadius": "預測半徑",
+  "propOpacity": "透明度",
+  "propPalette": "色帶",
+  "propPaletteStandard": "標準",
+  "propPaletteColorblind": "色盲友善",
+  "propResetDefaults": "恢復預設",
+  "propTropoSub": "次折射",
+  "propTropoStd": "標準大氣",
+  "propTropoSuper": "超折射",
+  "propTropoDuct": "大氣波導",
+  "propWeatherStdHint": "無氣象，按標準大氣",
+  "propErrDemOffline": "離線無高程瓦片",
+  "propErrDemLoad": "高程載入失敗",
+  "propRetry": "重試",
+  "propInspectLoss": "損耗",
+  "propInspectRx": "電平",
+  "propInspectReqTx": "需對端",
+  "propApply": "套用",
+  "propInvalidRange": "數值超出範圍",
+  "propInvalidTiers": "檔位須嚴格遞增"
 }

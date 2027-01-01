@@ -1,24 +1,184 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
+import '../../../domain/radio/path_loss_grid.dart';
 import '../../../domain/radio/propagation_forecast.dart';
 import '../../../model/hf_state.dart';
+import '../../../utils/map_math.dart';
 import '../../presentation/hf_presentation.dart';
 import '../../theme/theme.dart';
+import 'map_viewport.dart';
 
-class PropagationBounds {
-  final double south;
-  final double north;
-  final double west;
-  final double east;
-
-  const PropagationBounds({
-    required this.south,
-    required this.north,
-    required this.west,
-    required this.east,
+class VhfPropagationOverlayPainter extends CustomPainter {
+  VhfPropagationOverlayPainter({
+    required this.image,
+    required this.bounds,
+    required this.viewport,
+    required this.mapType,
+    this.originLat,
+    this.originLng,
+    this.inspectedLat,
+    this.inspectedLng,
+    super.repaint,
   });
 
-  factory PropagationBounds.fromCorners(Iterable<(double, double)> corners) {
+  final ui.Image image;
+  final GeoBounds bounds;
+  final MapViewportController viewport;
+  final MapType mapType;
+  final double? originLat;
+  final double? originLng;
+  final double? inspectedLat;
+  final double? inspectedLng;
+
+  static const int _meshDivs = 12;
+  static final Float64List _identityMatrix = Float64List.fromList([
+    1.0, 0.0, 0.0, 0.0,
+    0.0, 1.0, 0.0, 0.0,
+    0.0, 0.0, 1.0, 0.0,
+    0.0, 0.0, 0.0, 1.0,
+  ]);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final transform = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final stride = _meshDivs + 1;
+    final vertCount = stride * stride;
+    final positions = Float32List(vertCount * 2);
+    final texCoords = Float32List(vertCount * 2);
+    final imgW = image.width.toDouble();
+    final imgH = image.height.toDouble();
+
+    for (var row = 0; row <= _meshDivs; row++) {
+      final v = row / _meshDivs;
+      final lat = bounds.north - v * bounds.latSpan;
+      final ty = v * imgH;
+      for (var col = 0; col <= _meshDivs; col++) {
+        final u = col / _meshDivs;
+        final lng = bounds.west + u * bounds.lngSpan;
+        final pt = transform.latLngToScreen(lat, lng);
+        final idx = (row * stride + col) * 2;
+        positions[idx] = pt.dx;
+        positions[idx + 1] = pt.dy;
+        texCoords[idx] = u * imgW;
+        texCoords[idx + 1] = ty;
+      }
+    }
+
+    final indices = Uint16List(_meshDivs * _meshDivs * 6);
+    var ptr = 0;
+    for (var row = 0; row < _meshDivs; row++) {
+      for (var col = 0; col < _meshDivs; col++) {
+        final i00 = row * stride + col;
+        final i10 = i00 + 1;
+        final i01 = i00 + stride;
+        final i11 = i01 + 1;
+        indices[ptr++] = i00;
+        indices[ptr++] = i10;
+        indices[ptr++] = i11;
+        indices[ptr++] = i00;
+        indices[ptr++] = i11;
+        indices[ptr++] = i01;
+      }
+    }
+
+    final vertices = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      positions,
+      textureCoordinates: texCoords,
+      indices: indices,
+    );
+    final shader = ui.ImageShader(
+      image,
+      TileMode.clamp,
+      TileMode.clamp,
+      _identityMatrix,
+    );
+    try {
+      final paint = Paint()
+        ..shader = shader
+        ..filterQuality = FilterQuality.low
+        ..isAntiAlias = true;
+      canvas.drawVertices(vertices, BlendMode.srcOver, paint);
+    } finally {
+      vertices.dispose();
+      shader.dispose();
+    }
+
+    if (originLat != null && originLng != null) {
+      final p = transform.latLngToScreen(originLat!, originLng!);
+      canvas.drawCircle(p, 5.5, Paint()..color = C.white);
+      canvas.drawCircle(p, 3.5, Paint()..color = C.blue);
+    }
+
+    if (inspectedLat != null && inspectedLng != null) {
+      final p = transform.latLngToScreen(inspectedLat!, inspectedLng!);
+      canvas.drawCircle(
+        p,
+        6.0,
+        Paint()
+          ..color = C.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
+      canvas.drawCircle(p, 3.0, Paint()..color = C.black);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant VhfPropagationOverlayPainter old) =>
+      !identical(old.image, image) ||
+      old.bounds != bounds ||
+      old.mapType != mapType ||
+      old.originLat != originLat ||
+      old.originLng != originLng ||
+      old.inspectedLat != inspectedLat ||
+      old.inspectedLng != inspectedLng;
+}
+
+class HfGraylineOverlayPainter extends CustomPainter {
+  HfGraylineOverlayPainter({
+    required this.forecast,
+    required this.atUtc,
+    required this.viewport,
+    required this.mapType,
+    required this.opacity,
+    super.repaint,
+  });
+
+  final PropagationForecast forecast;
+  final DateTime atUtc;
+  final MapViewportController viewport;
+  final MapType mapType;
+  final double opacity;
+
+  static const int _cols = 48;
+  static const int _rows = 24;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final transform = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final corners = [
+      transform.pageToLatLng(Offset.zero, preferGcjDatum: false),
+      transform.pageToLatLng(Offset(size.width, 0), preferGcjDatum: false),
+      transform.pageToLatLng(
+        Offset(size.width, size.height),
+        preferGcjDatum: false,
+      ),
+      transform.pageToLatLng(Offset(0, size.height), preferGcjDatum: false),
+    ];
     var south = double.infinity;
     var north = double.negativeInfinity;
     var west = double.infinity;
@@ -29,74 +189,38 @@ class PropagationBounds {
       if (lng < west) west = lng;
       if (lng > east) east = lng;
     }
-    return PropagationBounds(
-      south: south,
-      north: north,
-      west: west,
-      east: east,
-    );
-  }
+    south = south.clamp(-85.0, 85.0).toDouble();
+    north = north.clamp(-85.0, 85.0).toDouble();
+    if (north <= south || east <= west) return;
 
-  bool get isValid => north > south && east >= west;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PropagationBounds &&
-          other.south == south &&
-          other.north == north &&
-          other.west == west &&
-          other.east == east;
-
-  @override
-  int get hashCode => Object.hash(south, north, west, east);
-}
-
-class PropagationOverlayPainter extends CustomPainter {
-  PropagationOverlayPainter({
-    required this.forecast,
-    required this.at,
-    required this.bounds,
-    required this.project,
-  });
-
-  static const int columns = 30;
-  static const int rows = 22;
-
-  final PropagationForecast forecast;
-  final DateTime at;
-  final PropagationBounds bounds;
-  final Offset Function(double lat, double lng) project;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!bounds.isValid) return;
-    final latStep = (bounds.north - bounds.south) / rows;
-    final lngStep = (bounds.east - bounds.west) / columns;
+    final latStep = (north - south) / _rows;
+    final lngStep = (east - west) / _cols;
     final qualityPaint = Paint()..isAntiAlias = false;
     final nightPaint = Paint()
       ..isAntiAlias = false
-      ..color = C.indigo.withValues(alpha: 0.10);
+      ..color = C.indigo.withValues(alpha: (opacity * 0.30).clamp(0.05, 0.25));
     final graylinePaint = Paint()
       ..isAntiAlias = false
-      ..color = C.orange.withValues(alpha: 0.18);
+      ..color = C.orange.withValues(alpha: (opacity * 0.55).clamp(0.10, 0.38));
+
     final hasData = forecast.hasData;
-    for (var r = 0; r < rows; r++) {
-      final lat0 = bounds.south + r * latStep;
+    for (var r = 0; r < _rows; r++) {
+      final lat0 = south + r * latStep;
       final lat1 = lat0 + latStep;
-      final latMid = (lat0 + lat1) / 2;
-      for (var c = 0; c < columns; c++) {
-        final lng0 = bounds.west + c * lngStep;
+      final latMid = (lat0 + lat1) * 0.5;
+      for (var c = 0; c < _cols; c++) {
+        final lng0 = west + c * lngStep;
         final lng1 = lng0 + lngStep;
-        final sample = forecast.sample(latMid, _wrapLng((lng0 + lng1) / 2), at);
+        final lngMid = _wrapLng((lng0 + lng1) * 0.5);
+        final sample = forecast.sample(latMid, lngMid, atUtc);
         final q = hasData ? sample.quality : HfQuality.unknown;
         if (q == HfQuality.unknown && !sample.night && !sample.grayline) {
           continue;
         }
-        final p00 = project(lat0, lng0);
-        final p01 = project(lat0, lng1);
-        final p11 = project(lat1, lng1);
-        final p10 = project(lat1, lng0);
+        final p00 = transform.latLngToScreen(lat0, lng0);
+        final p01 = transform.latLngToScreen(lat0, lng1);
+        final p11 = transform.latLngToScreen(lat1, lng1);
+        final p10 = transform.latLngToScreen(lat1, lng0);
         final path = Path()
           ..moveTo(p00.dx, p00.dy)
           ..lineTo(p01.dx, p01.dy)
@@ -104,14 +228,16 @@ class PropagationOverlayPainter extends CustomPainter {
           ..lineTo(p10.dx, p10.dy)
           ..close();
         if (q != HfQuality.unknown) {
-          final alpha = switch (q) {
-            HfQuality.good => 0.20,
-            HfQuality.fair => 0.17,
-            HfQuality.poor => 0.14,
-            HfQuality.closed => 0.10,
+          final factor = switch (q) {
+            HfQuality.good => 0.45,
+            HfQuality.fair => 0.36,
+            HfQuality.poor => 0.28,
+            HfQuality.closed => 0.20,
             HfQuality.unknown => 0.0,
           };
-          qualityPaint.color = hfQualityColor(q).withValues(alpha: alpha);
+          qualityPaint.color = hfQualityColor(q).withValues(
+            alpha: (opacity * factor).clamp(0.04, 0.32),
+          );
           canvas.drawPath(path, qualityPaint);
         }
         if (sample.night) canvas.drawPath(path, nightPaint);
@@ -121,15 +247,16 @@ class PropagationOverlayPainter extends CustomPainter {
   }
 
   static double _wrapLng(double lng) {
-    var v = (lng + 180) % 360;
-    if (v < 0) v += 360;
-    return v - 180;
+    var v = (lng + 180.0) % 360.0;
+    if (v < 0) v += 360.0;
+    return v - 180.0;
   }
 
   @override
-  bool shouldRepaint(covariant PropagationOverlayPainter old) =>
+  bool shouldRepaint(covariant HfGraylineOverlayPainter old) =>
       old.forecast.bandName != forecast.bandName ||
       !identical(old.forecast.hf, forecast.hf) ||
-      old.at != at ||
-      old.bounds != bounds;
+      old.atUtc != atUtc ||
+      old.opacity != opacity ||
+      old.mapType != mapType;
 }
