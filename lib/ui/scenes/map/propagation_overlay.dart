@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/radio/path_loss_grid.dart';
 import '../../../domain/radio/propagation_forecast.dart';
 import '../../../model/hf_state.dart';
-import '../../../utils/map_math.dart';
+import '../../../utils/map_math.dart' show MapType;
 import '../../presentation/hf_presentation.dart';
 import '../../theme/theme.dart';
 import 'map_viewport.dart';
