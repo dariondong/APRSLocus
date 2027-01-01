@@ -82,7 +82,7 @@ void main() {
     test('lists 3M/7M/14M/21M/29M HF bands and decodes legacy wire names', () {
       expect(
         PropagationBand.hfBands.map((b) => b.label).toList(),
-        ['3M', '7M', '14M', '21M', '29M'],
+        ['80m', '40m', '20m', '15m', '10m'],
       );
       expect(PropagationBand.hf3m.forecastBandName, '80m-40m');
       expect(PropagationBand.hf7m.forecastBandName, '80m-40m');

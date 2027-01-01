@@ -1235,42 +1235,38 @@ class _MapPageViewState extends State<_MapPageView>
             child: Stack(
               children: [
                 if (cfg.hfEnabled)
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      size: size,
-                      painter: HfGraylineOverlayPainter(
-                        forecast: PropagationForecast(
-                          hf: ctrl.hfNow,
-                          bandName: cfg.activeHfBand.forecastBandName,
-                          freqMhz: cfg.activeHfBand.defaultFreqMhz,
-                          originLat: ctrl.originLat,
-                          originLng: ctrl.originLng,
-                        ),
-                        atUtc: ctrl.selectedTimeUtc,
-                        viewport: _viewport,
-                        mapType: _currentMapType,
-                        theme: vhfTheme,
-                        repaint: _propRepaint,
+                  CustomPaint(
+                    size: size,
+                    painter: HfGraylineOverlayPainter(
+                      forecast: PropagationForecast(
+                        hf: ctrl.hfNow,
+                        bandName: cfg.activeHfBand.forecastBandName,
+                        freqMhz: cfg.activeHfBand.defaultFreqMhz,
+                        originLat: ctrl.originLat,
+                        originLng: ctrl.originLng,
                       ),
+                      atUtc: ctrl.selectedTimeUtc,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
+                      theme: vhfTheme,
+                      repaint: _propRepaint,
                     ),
                   ),
                 if (cfg.vhfEnabled && vhfImage != null && vhfBounds != null)
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      size: size,
-                      painter: VhfPropagationOverlayPainter(
-                        image: vhfImage,
-                        bounds: vhfBounds,
-                        contours: vhfContours,
-                        theme: vhfTheme,
-                        viewport: _viewport,
-                        mapType: _currentMapType,
-                        originLat: ctrl.originLat,
-                        originLng: ctrl.originLng,
-                        inspectedLat: ctrl.inspectedPoint?.lat,
-                        inspectedLng: ctrl.inspectedPoint?.lng,
-                        repaint: _propRepaint,
-                      ),
+                  CustomPaint(
+                    size: size,
+                    painter: VhfPropagationOverlayPainter(
+                      image: vhfImage,
+                      bounds: vhfBounds,
+                      contours: vhfContours,
+                      theme: vhfTheme,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
+                      originLat: ctrl.originLat,
+                      originLng: ctrl.originLng,
+                      inspectedLat: ctrl.inspectedPoint?.lat,
+                      inspectedLng: ctrl.inspectedPoint?.lng,
+                      repaint: _propRepaint,
                     ),
                   ),
               ],

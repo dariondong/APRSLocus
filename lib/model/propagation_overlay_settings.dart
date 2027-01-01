@@ -25,11 +25,11 @@ enum PropagationBand {
   cm33('33cm', '33cm', 915.00, false),
   cm23('23cm', '23cm', 1294.00, false),
   cm13('13cm', '13cm', 2400.00, false),
-  hf3m('80m', '3M', 3.50, true, hamqslBand: '80m-40m'),
-  hf7m('40m', '7M', 7.05, true, hamqslBand: '80m-40m'),
-  hf14m('20m', '14M', 14.10, true, hamqslBand: '30m-20m'),
-  hf21m('15m', '21M', 21.10, true, hamqslBand: '17m-15m'),
-  hf29m('10m', '29M', 29.60, true, hamqslBand: '12m-10m');
+  hf3m('80m', '80m', 3.50, true, hamqslBand: '80m-40m'),
+  hf7m('40m', '40m', 7.05, true, hamqslBand: '80m-40m'),
+  hf14m('20m', '20m', 14.10, true, hamqslBand: '30m-20m'),
+  hf21m('15m', '15m', 21.10, true, hamqslBand: '17m-15m'),
+  hf29m('10m', '10m', 29.60, true, hamqslBand: '12m-10m');
 
   const PropagationBand(
     this.wireName,
