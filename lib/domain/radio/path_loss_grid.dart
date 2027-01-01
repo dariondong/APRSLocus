@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../model/propagation_overlay_settings.dart';
@@ -160,22 +161,27 @@ class PathLossGrid {
     required this.originLng,
     required this.originElevationM,
     required this.bounds,
-    required this.cols,
-    required this.rows,
+    required this.azimuthCount,
+    required this.radialSteps,
+    required this.radialGamma,
     required this.freqMhz,
     required this.txHeightM,
     required this.rxHeightM,
     required this.radiusKm,
     required this.noiseEnv,
     required this.atmosphere,
-    required this.lossDb,
-  }) {
-    if (cols < 2 || rows < 2) {
-      throw RangeError('PathLossGrid requires at least 2x2 cells');
+    required this.radialLossDb,
+  })  : _cosOriginLat = math.max(0.15, math.cos(originLat * math.pi / 180.0)),
+        _invGamma = 1.0 / radialGamma,
+        _nearLossDb = 32.45 +
+            20.0 * (math.log(freqMhz) / math.ln10) +
+            20.0 * (math.log(0.05) / math.ln10) {
+    if (azimuthCount < 4 || radialSteps < 2) {
+      throw RangeError('PathLossGrid requires >=4 azimuths and >=2 radial steps');
     }
-    if (lossDb.length != cols * rows) {
+    if (radialLossDb.length != azimuthCount * radialSteps) {
       throw ArgumentError(
-        'lossDb length ${lossDb.length} != ${cols * rows}',
+        'radialLossDb length ${radialLossDb.length} != ${azimuthCount * radialSteps}',
       );
     }
   }
@@ -184,23 +190,63 @@ class PathLossGrid {
   final double originLng;
   final double originElevationM;
   final GeoBounds bounds;
-  final int cols;
-  final int rows;
+  final int azimuthCount;
+  final int radialSteps;
+  final double radialGamma;
   final double freqMhz;
   final double txHeightM;
   final double rxHeightM;
   final double radiusKm;
   final NoiseEnvironment noiseEnv;
   final AtmosphereProfile atmosphere;
-  final Float32List lossDb;
+  final Float32List radialLossDb;
+
+  final double _cosOriginLat;
+  final double _invGamma;
+  final double _nearLossDb;
+
+  double distanceKmForStep(int stepIndex) {
+    final frac = (stepIndex + 1) / radialSteps;
+    return radiusKm * math.pow(frac, radialGamma).toDouble();
+  }
 
   double? sampleLossDb(double lat, double lng) {
-    if (!bounds.contains(lat, lng)) return null;
-    final fx = ((lng - bounds.west) / bounds.lngSpan) * (cols - 1);
-    final fy = ((bounds.north - lat) / bounds.latSpan) * (rows - 1);
-    final x = fx.round().clamp(0, cols - 1);
-    final y = fy.round().clamp(0, rows - 1);
-    final v = lossDb[y * cols + x];
-    return v.isFinite ? v : null;
+    final dyKm = (lat - originLat) * 111.32;
+    final dxKm = (lng - originLng) * 111.32 * _cosOriginLat;
+    final distKm = math.sqrt(dxKm * dxKm + dyKm * dyKm);
+    if (distKm > radiusKm) return null;
+    if (distKm <= 0.05) return _nearLossDb;
+
+    var bearing = math.atan2(dxKm, dyKm);
+    if (bearing < 0) bearing += 2.0 * math.pi;
+    final fAz = (bearing / (2.0 * math.pi)) * azimuthCount;
+    final azFloor = fAz.floor();
+    final az0 = azFloor % azimuthCount;
+    final az1 = (az0 + 1) % azimuthCount;
+    final tAz = fAz - azFloor;
+
+    final normR = (distKm / radiusKm).clamp(0.0, 1.0);
+    final fStep = math.pow(normR, _invGamma).toDouble() * radialSteps - 1.0;
+    if (fStep <= 0.0) {
+      final v00 = radialLossDb[az0 * radialSteps];
+      final v10 = radialLossDb[az1 * radialSteps];
+      final edge = v00 + (v10 - v00) * tAz;
+      final tNear = (fStep + 1.0).clamp(0.0, 1.0);
+      return _nearLossDb + (edge - _nearLossDb) * tNear;
+    }
+
+    final s0 = fStep.floor().clamp(0, radialSteps - 1);
+    final s1 = (s0 + 1).clamp(0, radialSteps - 1);
+    final tS = (fStep - s0).clamp(0.0, 1.0);
+
+    final off0 = az0 * radialSteps;
+    final off1 = az1 * radialSteps;
+    final v00 = radialLossDb[off0 + s0];
+    final v10 = radialLossDb[off1 + s0];
+    final v01 = radialLossDb[off0 + s1];
+    final v11 = radialLossDb[off1 + s1];
+    final v0 = v00 + (v10 - v00) * tAz;
+    final v1 = v01 + (v11 - v01) * tAz;
+    return v0 + (v1 - v0) * tS;
   }
 }

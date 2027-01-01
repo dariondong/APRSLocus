@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../domain/radio/path_loss_colormap.dart';
 import '../../../domain/radio/path_loss_grid.dart';
 import '../../../domain/radio/propagation_forecast.dart';
 import '../../../model/hf_state.dart';
@@ -15,6 +16,8 @@ class VhfPropagationOverlayPainter extends CustomPainter {
   VhfPropagationOverlayPainter({
     required this.image,
     required this.bounds,
+    required this.contours,
+    required this.opacity,
     required this.viewport,
     required this.mapType,
     this.originLat,
@@ -26,6 +29,8 @@ class VhfPropagationOverlayPainter extends CustomPainter {
 
   final ui.Image image;
   final GeoBounds bounds;
+  final List<ContourLayer> contours;
+  final double opacity;
   final MapViewportController viewport;
   final MapType mapType;
   final double? originLat;
@@ -112,6 +117,29 @@ class VhfPropagationOverlayPainter extends CustomPainter {
       shader.dispose();
     }
 
+    if (contours.isNotEmpty) {
+      final strokeAlpha = (opacity + 0.55).clamp(0.65, 0.92);
+      final contourPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..isAntiAlias = true;
+      for (final layer in contours) {
+        final segs = layer.latLngSegments;
+        if (segs.isEmpty) continue;
+        final path = Path();
+        for (var i = 0; i + 3 < segs.length; i += 4) {
+          final p0 = transform.latLngToScreen(segs[i], segs[i + 1]);
+          final p1 = transform.latLngToScreen(segs[i + 2], segs[i + 3]);
+          path.moveTo(p0.dx, p0.dy);
+          path.lineTo(p1.dx, p1.dy);
+        }
+        contourPaint.color = Color(layer.argb).withValues(alpha: strokeAlpha);
+        canvas.drawPath(path, contourPaint);
+      }
+    }
+
     if (originLat != null && originLng != null) {
       final p = transform.latLngToScreen(originLat!, originLng!);
       canvas.drawCircle(p, 5.5, Paint()..color = C.white);
@@ -136,6 +164,8 @@ class VhfPropagationOverlayPainter extends CustomPainter {
   bool shouldRepaint(covariant VhfPropagationOverlayPainter old) =>
       !identical(old.image, image) ||
       old.bounds != bounds ||
+      !identical(old.contours, contours) ||
+      old.opacity != opacity ||
       old.mapType != mapType ||
       old.originLat != originLat ||
       old.originLng != originLng ||

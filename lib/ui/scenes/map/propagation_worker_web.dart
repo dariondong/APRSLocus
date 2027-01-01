@@ -15,9 +15,9 @@ Future<PathLossGrid> computePathLossGridAsync({
   required double locationPercent,
   NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
   double? originElevationOverrideM,
-  int gridSize = 360,
   int azimuthCount = 360,
   int radialSteps = 160,
+  double radialGamma = PathLossEngine.defaultRadialGamma,
 }) async {
   return PathLossEngine.computePathLossGrid(
     originLat: originLat,
@@ -32,8 +32,8 @@ Future<PathLossGrid> computePathLossGridAsync({
     locationPercent: locationPercent,
     noiseEnv: noiseEnv,
     originElevationOverrideM: originElevationOverrideM,
-    gridSize: gridSize,
     azimuthCount: azimuthCount,
     radialSteps: radialSteps,
+    radialGamma: radialGamma,
   );
 }

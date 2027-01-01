@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -23,22 +22,31 @@ final class PropagationIdle extends PropagationState {
 }
 
 final class PropagationLoading extends PropagationState {
-  const PropagationLoading({this.previousImage, this.previousBounds});
+  const PropagationLoading({
+    this.previousImage,
+    this.previousBounds,
+    this.previousContours = const [],
+  });
 
   final ui.Image? previousImage;
   final GeoBounds? previousBounds;
+  final List<ContourLayer> previousContours;
 }
 
 final class PropagationReady extends PropagationState {
   const PropagationReady({
     required this.grid,
     required this.image,
+    required this.renderBounds,
+    required this.contours,
     required this.atmosphere,
     required this.weatherWarning,
   });
 
   final PathLossGrid grid;
   final ui.Image image;
+  final GeoBounds renderBounds;
+  final List<ContourLayer> contours;
   final AtmosphereProfile atmosphere;
   final String? weatherWarning;
 }
@@ -91,6 +99,8 @@ class PropagationController extends ChangeNotifier {
   String? _weatherWarning;
   PathLossGrid? _grid;
   ui.Image? _image;
+  GeoBounds? _renderBounds;
+  List<ContourLayer> _contours = const [];
   PointPropagationReadout? _inspectedPoint;
   bool _hfLoading = false;
   String? _hfError;
@@ -136,10 +146,12 @@ class PropagationController extends ChangeNotifier {
   }) {
     final prevLat = _originLat;
     final prevLng = _originLng;
-    final validAlt =
-        gpsAltitudeM != null && gpsAltitudeM.isFinite && gpsAltitudeM > -430.0 && gpsAltitudeM < 12000.0
-            ? gpsAltitudeM
-            : null;
+    final validAlt = gpsAltitudeM != null &&
+            gpsAltitudeM.isFinite &&
+            gpsAltitudeM >= -500.0 &&
+            gpsAltitudeM <= 100000.0
+        ? gpsAltitudeM
+        : null;
     final altChanged = config.stationElevationOverrideM == null &&
         validAlt != null &&
         (_gpsAltitudeM == null || (_gpsAltitudeM! - validAlt).abs() > 15.0);
@@ -316,7 +328,8 @@ class PropagationController extends ChangeNotifier {
 
     _state = PropagationLoading(
       previousImage: _image,
-      previousBounds: _grid?.bounds,
+      previousBounds: _renderBounds ?? _grid?.bounds,
+      previousContours: _contours,
     );
     notifyListeners();
 
@@ -425,23 +438,21 @@ class PropagationController extends ChangeNotifier {
     final recolorTicket = ++_recolorEpoch;
     final cfg = config;
     final rf = cfg.activeBandConfig;
-    final buf = Uint8List(grid.cols * grid.rows * 4);
 
-    PathLossColormap.mapToRgba(
+    final rendered = PathLossColormap.renderSteppedCoverage(
       grid: grid,
       rf: rf,
       mode: cfg.mode,
       rxTiers: cfg.rxTiers,
       palette: cfg.palette,
       opacity: cfg.opacity,
-      outRgba: buf,
     );
 
     final completer = Completer<ui.Image>();
     ui.decodeImageFromPixels(
-      buf,
-      grid.cols,
-      grid.rows,
+      rendered.rgba,
+      rendered.width,
+      rendered.height,
       ui.PixelFormat.rgba8888,
       completer.complete,
     );
@@ -455,6 +466,8 @@ class PropagationController extends ChangeNotifier {
 
     final oldImage = _image;
     _image = nextImage;
+    _renderBounds = rendered.bounds;
+    _contours = rendered.contours;
     final prevInspect = _inspectedPoint;
     if (prevInspect != null) {
       _inspectedPoint = PathLossColormap.inspectPoint(
@@ -467,6 +480,8 @@ class PropagationController extends ChangeNotifier {
     _state = PropagationReady(
       grid: grid,
       image: nextImage,
+      renderBounds: rendered.bounds,
+      contours: rendered.contours,
       atmosphere: grid.atmosphere,
       weatherWarning: _weatherWarning,
     );

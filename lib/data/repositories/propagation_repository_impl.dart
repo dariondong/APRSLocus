@@ -134,8 +134,8 @@ class PropagationRepositoryImpl extends ChangeNotifier
       return DemFetchOfflineMiss(missingCount);
     }
 
-    const sampleCols = 360;
-    const sampleRows = 360;
+    const sampleCols = 400;
+    const sampleRows = 400;
     final gridElev = Float32List(sampleCols * sampleRows);
     final xCount = xMax - xMin + 1;
     final yCount = yMax - yMin + 1;
@@ -419,7 +419,10 @@ class PropagationRepositoryImpl extends ChangeNotifier
     if (span <= 0.6) return 11;
     if (span <= 1.5) return 10;
     if (span <= 3.2) return 9;
-    return 8;
+    if (span <= 6.5) return 8;
+    if (span <= 14.0) return 7;
+    if (span <= 28.0) return 6;
+    return 5;
   }
 
   static double _lngToTileXFloat(double lng, int n) =>

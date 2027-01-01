@@ -163,7 +163,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
     final lenCm = ((BandRfConfig.wavelengthCm(freq) * lambdaFraction) * 10.0)
             .round() /
         10.0;
-    final clampedLen = lenCm.clamp(0.5, 2000.0).toDouble();
+    final clampedLen = lenCm.clamp(0.1, 100000.0).toDouble();
     final gain = BandRfConfig.estimateGainDbiFromLength(clampedLen, freq);
     setState(() {
       _validationError = null;
@@ -185,7 +185,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
     final rf = cfg.activeBandConfig;
     final lenCm = double.tryParse(_antennaLenCtrl.text.trim());
     final freq = double.tryParse(_freqCtrl.text.trim()) ?? rf.freqMhz;
-    if (lenCm == null || !lenCm.isFinite || lenCm < 0.5 || lenCm > 2000.0) {
+    if (lenCm == null || !lenCm.isFinite || lenCm < 0.1 || lenCm > 100000.0) {
       setState(() => _validationError = s.propInvalidRange);
       return;
     }
@@ -215,7 +215,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
   }
 
   void _applyRadius(double km) {
-    final clamped = km.clamp(10.0, 300.0).toDouble();
+    final clamped = km.clamp(1.0, 2000.0).toDouble();
     setState(() {
       _validationError = null;
       _radiusCtrl.text = _fmtNum(clamped);
@@ -258,8 +258,8 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
         final parsedElev = double.tryParse(rawElev);
         if (parsedElev == null ||
             !parsedElev.isFinite ||
-            parsedElev < -430.0 ||
-            parsedElev > 12000.0) {
+            parsedElev < -500.0 ||
+            parsedElev > 100000.0) {
           setState(() => _validationError = s.propInvalidRange);
           return;
         }
@@ -286,25 +286,25 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
     }
 
     if (watts <= 0 ||
-        watts > 2000.0 ||
-        freq < 30.0 ||
-        freq > 6000.0 ||
-        antLen < 0.5 ||
-        antLen > 2000.0 ||
-        radius < 10.0 ||
-        radius > 300.0 ||
-        txH < 0.5 ||
-        txH > 3000.0 ||
-        rxH < 0.5 ||
-        rxH > 3000.0 ||
-        txG < -10.0 ||
-        txG > 40.0 ||
-        rxG < -10.0 ||
-        rxG > 40.0 ||
+        watts > 100000.0 ||
+        freq < 0.1 ||
+        freq > 300000.0 ||
+        antLen < 0.1 ||
+        antLen > 100000.0 ||
+        radius < 1.0 ||
+        radius > 2000.0 ||
+        txH < 0.0 ||
+        txH > 50000.0 ||
+        rxH < 0.0 ||
+        rxH > 50000.0 ||
+        txG < -30.0 ||
+        txG > 60.0 ||
+        rxG < -30.0 ||
+        rxG > 60.0 ||
         loss < 0.0 ||
-        loss > 30.0 ||
-        sens < -150.0 ||
-        sens > -50.0) {
+        loss > 100.0 ||
+        sens < -174.0 ||
+        sens > 0.0) {
       setState(() => _validationError = s.propInvalidRange);
       return;
     }
@@ -559,6 +559,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                       ),
                       const SizedBox(height: 6),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Expanded(
                             child: _NumField(
@@ -677,7 +678,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                               onSubmitted: () {
                                 final v =
                                     double.tryParse(_radiusCtrl.text.trim());
-                                if (v != null && v >= 10.0 && v <= 300.0) {
+                                if (v != null && v >= 1.0 && v <= 2000.0) {
                                   _applyRadius(v);
                                 } else {
                                   setState(
@@ -690,10 +691,10 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Slider(
-                              min: 10.0,
+                              min: 5.0,
                               max: 300.0,
-                              divisions: 58,
-                              value: cfg.radiusKm.clamp(10.0, 300.0),
+                              divisions: 59,
+                              value: cfg.radiusKm.clamp(5.0, 300.0),
                               onChanged: (v) => _applyRadius(v.roundToDouble()),
                             ),
                           ),
@@ -757,9 +758,9 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                           ),
                           Expanded(
                             child: Slider(
-                              min: 0.15,
+                              min: 0.08,
                               max: 0.75,
-                              value: cfg.opacity.clamp(0.15, 0.75),
+                              value: cfg.opacity.clamp(0.08, 0.75),
                               onChanged: (v) => widget.controller.updateConfig(
                                 cfg.copyWith(opacity: v),
                               ),

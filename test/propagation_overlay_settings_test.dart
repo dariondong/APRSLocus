@@ -47,12 +47,25 @@ void main() {
       );
     });
 
-    test('rejects invalid power, frequency, and antenna length', () {
+    test('allows wide frequency, height, and radius while rejecting non-physical values', () {
       final preset = BandRfConfig.preset(PropagationBand.m2);
+      final hfCustom = preset.copyWith(
+        freqMhz: 7.05,
+        txPowerWatts: 100.0,
+        txHeightM: 0.0,
+        antennaLengthCm: 1000.0,
+      );
+      expect(hfCustom.freqMhz, 7.05);
+      final wideCfg = PropagationOverlayConfig.defaults().copyWith(
+        radiusKm: 500.0,
+        stationElevationOverrideM: 3650.0,
+      );
+      expect(wideCfg.radiusKm, 500.0);
+
       expect(() => preset.copyWith(txPowerWatts: 0.0), throwsRangeError);
-      expect(() => preset.copyWith(txPowerWatts: 2500.0), throwsRangeError);
-      expect(() => preset.copyWith(freqMhz: 10.0), throwsRangeError);
-      expect(() => preset.copyWith(antennaLengthCm: 0.1), throwsRangeError);
+      expect(() => preset.copyWith(txPowerWatts: 200000.0), throwsRangeError);
+      expect(() => preset.copyWith(freqMhz: 0.05), throwsRangeError);
+      expect(() => preset.copyWith(antennaLengthCm: 0.05), throwsRangeError);
     });
 
     test('ITU-R P.372-17 noise degrades effective RX sensitivity in urban 2m', () {

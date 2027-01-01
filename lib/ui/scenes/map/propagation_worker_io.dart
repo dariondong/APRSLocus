@@ -17,9 +17,9 @@ Future<PathLossGrid> computePathLossGridAsync({
   required double locationPercent,
   NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
   double? originElevationOverrideM,
-  int gridSize = 360,
   int azimuthCount = 360,
   int radialSteps = 160,
+  double radialGamma = PathLossEngine.defaultRadialGamma,
 }) async {
   final demTransfer = TransferableTypedData.fromList([dem.elevationsM]);
   final demSouth = dem.bounds.south;
@@ -70,9 +70,9 @@ Future<PathLossGrid> computePathLossGridAsync({
       locationPercent: locationPercent,
       noiseEnv: localNoise,
       originElevationOverrideM: originElevationOverrideM,
-      gridSize: gridSize,
       azimuthCount: azimuthCount,
       radialSteps: radialSteps,
+      radialGamma: radialGamma,
     );
     return (
       south: grid.bounds.south,
@@ -80,14 +80,18 @@ Future<PathLossGrid> computePathLossGridAsync({
       west: grid.bounds.west,
       east: grid.bounds.east,
       originElevationM: grid.originElevationM,
-      cols: grid.cols,
-      rows: grid.rows,
-      lossTransfer: TransferableTypedData.fromList([grid.lossDb]),
+      azimuthCount: grid.azimuthCount,
+      radialSteps: grid.radialSteps,
+      radialGamma: grid.radialGamma,
+      lossTransfer: TransferableTypedData.fromList([grid.radialLossDb]),
     );
   });
 
   final lossBytes = result.lossTransfer.materialize();
-  final lossDb = lossBytes.asFloat32List(0, result.cols * result.rows);
+  final radialLossDb = lossBytes.asFloat32List(
+    0,
+    result.azimuthCount * result.radialSteps,
+  );
   return PathLossGrid(
     originLat: originLat,
     originLng: originLng,
@@ -98,14 +102,15 @@ Future<PathLossGrid> computePathLossGridAsync({
       west: result.west,
       east: result.east,
     ),
-    cols: result.cols,
-    rows: result.rows,
+    azimuthCount: result.azimuthCount,
+    radialSteps: result.radialSteps,
+    radialGamma: result.radialGamma,
     freqMhz: freqMhz,
     txHeightM: txHeightM,
     rxHeightM: rxHeightM,
     radiusKm: radiusKm,
     noiseEnv: noiseEnv,
     atmosphere: atmosphere,
-    lossDb: lossDb,
+    radialLossDb: radialLossDb,
   );
 }

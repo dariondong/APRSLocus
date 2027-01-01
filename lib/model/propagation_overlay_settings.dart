@@ -144,47 +144,47 @@ class BandRfConfig {
     required this.rxSensitivityDbm,
     required this.noiseEnv,
   }) {
-    if (!freqMhz.isFinite || freqMhz < 30.0 || freqMhz > 6000.0) {
-      throw RangeError.value(freqMhz, 'freqMhz', 'must be in [30, 6000] MHz');
+    if (!freqMhz.isFinite || freqMhz < 0.1 || freqMhz > 300000.0) {
+      throw RangeError.value(freqMhz, 'freqMhz', 'must be in [0.1, 300000] MHz');
     }
-    if (!txPowerWatts.isFinite || txPowerWatts <= 0 || txPowerWatts > 2000.0) {
+    if (!txPowerWatts.isFinite || txPowerWatts <= 0 || txPowerWatts > 100000.0) {
       throw RangeError.value(
         txPowerWatts,
         'txPowerWatts',
-        'must be in (0, 2000] W',
+        'must be in (0, 100000] W',
       );
     }
     if (!antennaLengthCm.isFinite ||
-        antennaLengthCm < 0.5 ||
-        antennaLengthCm > 2000.0) {
+        antennaLengthCm < 0.1 ||
+        antennaLengthCm > 100000.0) {
       throw RangeError.value(
         antennaLengthCm,
         'antennaLengthCm',
-        'must be in [0.5, 2000] cm',
+        'must be in [0.1, 100000] cm',
       );
     }
-    if (!txHeightM.isFinite || txHeightM < 0.5 || txHeightM > 3000.0) {
-      throw RangeError.value(txHeightM, 'txHeightM', 'must be in [0.5, 3000] m');
+    if (!txHeightM.isFinite || txHeightM < 0.0 || txHeightM > 50000.0) {
+      throw RangeError.value(txHeightM, 'txHeightM', 'must be in [0, 50000] m');
     }
-    if (!rxHeightM.isFinite || rxHeightM < 0.5 || rxHeightM > 3000.0) {
-      throw RangeError.value(rxHeightM, 'rxHeightM', 'must be in [0.5, 3000] m');
+    if (!rxHeightM.isFinite || rxHeightM < 0.0 || rxHeightM > 50000.0) {
+      throw RangeError.value(rxHeightM, 'rxHeightM', 'must be in [0, 50000] m');
     }
-    if (!txGainDbi.isFinite || txGainDbi < -10.0 || txGainDbi > 40.0) {
-      throw RangeError.value(txGainDbi, 'txGainDbi', 'must be in [-10, 40] dBi');
+    if (!txGainDbi.isFinite || txGainDbi < -30.0 || txGainDbi > 60.0) {
+      throw RangeError.value(txGainDbi, 'txGainDbi', 'must be in [-30, 60] dBi');
     }
-    if (!rxGainDbi.isFinite || rxGainDbi < -10.0 || rxGainDbi > 40.0) {
-      throw RangeError.value(rxGainDbi, 'rxGainDbi', 'must be in [-10, 40] dBi');
+    if (!rxGainDbi.isFinite || rxGainDbi < -30.0 || rxGainDbi > 60.0) {
+      throw RangeError.value(rxGainDbi, 'rxGainDbi', 'must be in [-30, 60] dBi');
     }
-    if (!cableLossDb.isFinite || cableLossDb < 0.0 || cableLossDb > 30.0) {
-      throw RangeError.value(cableLossDb, 'cableLossDb', 'must be in [0, 30] dB');
+    if (!cableLossDb.isFinite || cableLossDb < 0.0 || cableLossDb > 100.0) {
+      throw RangeError.value(cableLossDb, 'cableLossDb', 'must be in [0, 100] dB');
     }
     if (!rxSensitivityDbm.isFinite ||
-        rxSensitivityDbm < -150.0 ||
-        rxSensitivityDbm > -50.0) {
+        rxSensitivityDbm < -174.0 ||
+        rxSensitivityDbm > 0.0) {
       throw RangeError.value(
         rxSensitivityDbm,
         'rxSensitivityDbm',
-        'must be in [-150, -50] dBm',
+        'must be in [-174, 0] dBm',
       );
     }
   }
@@ -193,7 +193,7 @@ class BandRfConfig {
 
   static double quarterWaveCm(double freqMhz) {
     final raw = wavelengthCm(freqMhz) * 0.2375;
-    return (raw * 10.0).round() / 10.0;
+    return ((raw * 10.0).round() / 10.0).clamp(0.1, 100000.0).toDouble();
   }
 
   static double estimateGainDbiFromLength(double lengthCm, double freqMhz) {
@@ -448,8 +448,8 @@ class PropagationOverlayConfig {
     if (!activeHfBand.isHf) {
       throw ArgumentError.value(activeHfBand, 'activeHfBand', 'must be HF');
     }
-    if (!opacity.isFinite || opacity < 0.1 || opacity > 0.85) {
-      throw RangeError.value(opacity, 'opacity', 'must be in [0.1, 0.85]');
+    if (!opacity.isFinite || opacity < 0.05 || opacity > 0.85) {
+      throw RangeError.value(opacity, 'opacity', 'must be in [0.05, 0.85]');
     }
     if (rxTiers.length < 2 || rxTiers.length > 6) {
       throw RangeError.value(rxTiers.length, 'rxTiers', 'must have 2..6 tiers');
@@ -464,8 +464,8 @@ class PropagationOverlayConfig {
         throw ArgumentError('Missing BandRfConfig for ${b.wireName}');
       }
     }
-    if (!radiusKm.isFinite || radiusKm < 10.0 || radiusKm > 300.0) {
-      throw RangeError.value(radiusKm, 'radiusKm', 'must be in [10, 300] km');
+    if (!radiusKm.isFinite || radiusKm < 1.0 || radiusKm > 2000.0) {
+      throw RangeError.value(radiusKm, 'radiusKm', 'must be in [1, 2000] km');
     }
     if (!timePercent.isFinite || timePercent < 1.0 || timePercent > 50.0) {
       throw RangeError.value(timePercent, 'timePercent', 'must be in [1, 50]');
@@ -483,11 +483,11 @@ class PropagationOverlayConfig {
       throw ArgumentError.value(demUrlTemplate, 'demUrlTemplate', 'non-empty');
     }
     final elev = stationElevationOverrideM;
-    if (elev != null && (!elev.isFinite || elev < -430.0 || elev > 12000.0)) {
+    if (elev != null && (!elev.isFinite || elev < -500.0 || elev > 100000.0)) {
       throw RangeError.value(
         elev,
         'stationElevationOverrideM',
-        'must be in [-430, 12000] m',
+        'must be in [-500, 100000] m',
       );
     }
   }
@@ -510,7 +510,7 @@ class PropagationOverlayConfig {
       activeVhfBand: PropagationBand.m2,
       activeHfBand: PropagationBand.hf30_20,
       mode: PropagationMode.rx,
-      opacity: 0.42,
+      opacity: 0.26,
       palette: PropagationPalette.standard,
       rxTiers: defaultRxTiers(),
       perBandConfigs: {
@@ -629,7 +629,7 @@ class PropagationOverlayConfig {
       activeVhfBand: PropagationBand.fromWireName(map['activeVhfBand'] as String),
       activeHfBand: PropagationBand.fromWireName(map['activeHfBand'] as String),
       mode: PropagationMode.fromWireName(map['mode'] as String),
-      opacity: (map['opacity'] as num).toDouble(),
+      opacity: (map['opacity'] as num).toDouble().clamp(0.05, 0.85).toDouble(),
       palette: PropagationPalette.fromWireName(map['palette'] as String),
       rxTiers: rawTiers,
       perBandConfigs: perBand,

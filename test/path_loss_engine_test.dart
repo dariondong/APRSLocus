@@ -111,7 +111,7 @@ void main() {
       expect(urbanLoss, greaterThan(ruralLoss + 20.0));
     });
 
-    test('computes valid PathLossGrid over flat DEM with elevation override', () {
+    test('computes valid polar PathLossGrid over flat DEM with elevation override', () {
       final bounds = PathLossEngine.boundsForRadius(39.9, 116.4, 30.0);
       final dem = DemElevationGrid(
         bounds: bounds,
@@ -131,7 +131,6 @@ void main() {
         timePercent: 50.0,
         locationPercent: 70.0,
         noiseEnv: NoiseEnvironment.suburban,
-        gridSize: 32,
         azimuthCount: 36,
         radialSteps: 16,
       );
@@ -148,7 +147,6 @@ void main() {
         locationPercent: 70.0,
         noiseEnv: NoiseEnvironment.suburban,
         originElevationOverrideM: 250.0,
-        gridSize: 32,
         azimuthCount: 36,
         radialSteps: 16,
       );
@@ -161,6 +159,23 @@ void main() {
       expect(farLossLow!, greaterThan(nearLoss!));
       expect(farLossHigh!, lessThan(farLossLow));
       expect(gridHigh.originElevationM, closeTo(250.0, 0.01));
+    });
+
+    test('handles wide HF frequency and zero antenna height cleanly', () {
+      final atmo = AtmosphereProfile.standard(DateTime.utc(2027, 1, 1));
+      final flat = Float32List(11);
+      final loss = PathLossEngine.computePathLossDb(
+        freqMhz: 7.05,
+        distanceKm: 25.0,
+        txHeightM: 0.0,
+        rxHeightM: 0.0,
+        profileElevM: flat,
+        atmosphere: atmo,
+        timePercent: 50.0,
+        locationPercent: 50.0,
+      );
+      expect(loss.isFinite, isTrue);
+      expect(loss, greaterThan(50.0));
     });
   });
 }

@@ -35,6 +35,7 @@ class PressureLevelSample {
 
 class PathLossEngine {
   static const double earthRadiusKm = 6371.0;
+  static const double defaultRadialGamma = 1.5;
 
   static double radioRefractivityN({
     required double pressureHpa,
@@ -131,10 +132,11 @@ class PathLossEngine {
       return 0.0;
     }
     final freqFactor = math
-        .pow((freqMhz / 400.0).clamp(0.12, 8.0), 0.30)
+        .pow((freqMhz / 400.0).clamp(0.05, 20.0), 0.30)
         .toDouble()
-        .clamp(0.55, 1.75);
-    final u = (6.0 * ((heightAglM / clutterHeightM) - 0.625)).clamp(-10.0, 10.0);
+        .clamp(0.45, 2.0);
+    final safeH = math.max(0.5, heightAglM);
+    final u = (6.0 * ((safeH / clutterHeightM) - 0.625)).clamp(-10.0, 10.0);
     final e2u = math.exp(2.0 * u);
     final tanhU = (e2u - 1.0) / (e2u + 1.0);
     final heightFactor = 0.5 * (1.0 - tanhU);
@@ -355,10 +357,11 @@ class PathLossEngine {
     required double timePercent,
   }) {
     final thetaMrad = math.max(1.0, thetaRad * 1000.0);
-    final lf = 25.0 * (math.log(freqMhz) / math.ln10) -
-        2.5 * math.pow((math.log(freqMhz / 2.0) / math.ln10), 2.0);
+    final safeF = math.max(20.0, freqMhz);
+    final lf = 25.0 * (math.log(safeF) / math.ln10) -
+        2.5 * math.pow((math.log(safeF / 2.0) / math.ln10), 2.0);
     final y90 = -2.2 -
-        (8.1 - 0.00023 * math.min(freqMhz, 4000.0)) *
+        (8.1 - 0.00023 * math.min(safeF, 4000.0)) *
             math.exp(-0.137 * (distanceKm / 100.0));
     final timeAdj = y90.abs() * (_invNormCdf(timePercent / 100.0) / 1.28155);
     return 190.1 +
@@ -378,7 +381,7 @@ class PathLossEngine {
   }) {
     if (dn < 75.0 && !hasInversion) return 999.0;
     final excess = math.max(0.0, dn - 65.0) + (hasInversion ? 25.0 : 0.0);
-    final fGhz = freqMhz / 1000.0;
+    final fGhz = math.max(0.02, freqMhz / 1000.0);
     final coupling = 102.45 +
         20.0 * (math.log(fGhz) / math.ln10) +
         20.0 * (math.log(distanceKm) / math.ln10);
@@ -438,13 +441,19 @@ class PathLossEngine {
     required double locationPercent,
     NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
     double? originElevationOverrideM,
-    int gridSize = 360,
     int azimuthCount = 360,
     int radialSteps = 160,
+    double radialGamma = defaultRadialGamma,
   }) {
     final bounds = boundsForRadius(originLat, originLng, radiusKm);
     final radialLoss = Float32List(azimuthCount * radialSteps);
     final profileBuf = Float32List(radialSteps + 1);
+    final stepDistKm = Float64List(radialSteps);
+    for (var step = 0; step < radialSteps; step++) {
+      stepDistKm[step] =
+          radiusKm * math.pow((step + 1) / radialSteps, radialGamma).toDouble();
+    }
+
     final cosOriginLat = math.max(0.15, math.cos(originLat * math.pi / 180.0));
     final demOriginElev = dem.sample(originLat, originLng);
     final effectiveOriginElev = originElevationOverrideM ?? demOriginElev;
@@ -464,7 +473,7 @@ class PathLossEngine {
       profileBuf[0] = demOriginElev;
 
       for (var step = 1; step <= radialSteps; step++) {
-        final distKm = (radiusKm * step) / radialSteps;
+        final distKm = stepDistKm[step - 1];
         final lat = originLat + (distKm * cosB) * inv111;
         final lng = originLng + (distKm * sinB) * invLngScale;
         profileBuf[step] = dem.sample(lat, lng);
@@ -486,69 +495,21 @@ class PathLossEngine {
       }
     }
 
-    final lossDb = Float32List(gridSize * gridSize);
-    final nearLoss = 32.45 +
-        20.0 * (math.log(freqMhz) / math.ln10) +
-        20.0 * (math.log(0.05) / math.ln10);
-    final invGridSpan = 1.0 / (gridSize - 1);
-    final azScale = azimuthCount / (2.0 * math.pi);
-    final stepScale = radialSteps / radiusKm;
-
-    for (var y = 0; y < gridSize; y++) {
-      final lat = bounds.north - (y * invGridSpan) * bounds.latSpan;
-      final dyKm = (lat - originLat) * 111.32;
-      final rowOff = y * gridSize;
-      for (var x = 0; x < gridSize; x++) {
-        final lng = bounds.west + (x * invGridSpan) * bounds.lngSpan;
-        final dxKm = (lng - originLng) * 111.32 * cosOriginLat;
-        final distKm = math.sqrt(dxKm * dxKm + dyKm * dyKm);
-        if (distKm > radiusKm) {
-          lossDb[rowOff + x] = double.nan;
-          continue;
-        }
-        if (distKm <= 0.05) {
-          lossDb[rowOff + x] = nearLoss;
-          continue;
-        }
-        var bearing = math.atan2(dxKm, dyKm);
-        if (bearing < 0) bearing += 2.0 * math.pi;
-        final fAz = bearing * azScale;
-        final azFloor = fAz.floor();
-        final az0 = azFloor % azimuthCount;
-        final az1 = (az0 + 1) % azimuthCount;
-        final tAz = fAz - azFloor;
-
-        final fStep = distKm * stepScale - 1.0;
-        final s0 = fStep.floor().clamp(0, radialSteps - 1);
-        final s1 = (s0 + 1).clamp(0, radialSteps - 1);
-        final tS = (fStep - s0).clamp(0.0, 1.0);
-
-        final off0 = az0 * radialSteps;
-        final off1 = az1 * radialSteps;
-        final v00 = radialLoss[off0 + s0];
-        final v10 = radialLoss[off1 + s0];
-        final v01 = radialLoss[off0 + s1];
-        final v11 = radialLoss[off1 + s1];
-        final v0 = v00 + (v10 - v00) * tAz;
-        final v1 = v01 + (v11 - v01) * tAz;
-        lossDb[rowOff + x] = v0 + (v1 - v0) * tS;
-      }
-    }
-
     return PathLossGrid(
       originLat: originLat,
       originLng: originLng,
       originElevationM: effectiveOriginElev,
       bounds: bounds,
-      cols: gridSize,
-      rows: gridSize,
+      azimuthCount: azimuthCount,
+      radialSteps: radialSteps,
+      radialGamma: radialGamma,
       freqMhz: freqMhz,
       txHeightM: txHeightM,
       rxHeightM: rxHeightM,
       radiusKm: radiusKm,
       noiseEnv: noiseEnv,
       atmosphere: atmosphere,
-      lossDb: lossDb,
+      radialLossDb: radialLoss,
     );
   }
 }

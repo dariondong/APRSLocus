@@ -949,9 +949,15 @@ class _MapPageViewState extends State<_MapPageView>
                     _ => null,
                   };
                   final vhfBounds = switch (st) {
-                    PropagationReady(:final grid) => grid.bounds,
+                    PropagationReady(:final renderBounds) => renderBounds,
                     PropagationLoading(:final previousBounds) => previousBounds,
                     _ => null,
+                  };
+                  final vhfContours = switch (st) {
+                    PropagationReady(:final contours) => contours,
+                    PropagationLoading(:final previousContours) =>
+                      previousContours,
+                    _ => const <Never>[],
                   };
                   return IgnorePointer(
                     child: ClipRect(
@@ -984,6 +990,8 @@ class _MapPageViewState extends State<_MapPageView>
                                 painter: VhfPropagationOverlayPainter(
                                   image: vhfImage,
                                   bounds: vhfBounds,
+                                  contours: vhfContours,
+                                  opacity: cfg.opacity,
                                   viewport: _viewport,
                                   mapType: _currentMapType,
                                   originLat: ctrl.originLat,
