@@ -13040,6 +13040,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get propApply => "Terapkan";
+  @override
+  String get propAntennaLength => 'Panjang antena (cm)';
+  @override
+  String get propStationElevation => 'Elevasi stasiun (m)';
+  @override
+  String get propAuto => 'Otomatis';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => 'DEM';
 
   @override
   String get propInvalidRange => "Di luar rentang";

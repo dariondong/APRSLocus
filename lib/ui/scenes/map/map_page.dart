@@ -330,7 +330,12 @@ class _MapPageViewState extends State<_MapPageView>
       lat = _baseLat;
       lng = _baseLng;
     }
-    ctrl.setOrigin(lat, lng, offlineOnly: _st.offlineOnly);
+    ctrl.setOrigin(
+      lat,
+      lng,
+      offlineOnly: _st.offlineOnly,
+      gpsAltitudeM: _st.myHasFix ? _st.myAlt : null,
+    );
   }
 
   @override

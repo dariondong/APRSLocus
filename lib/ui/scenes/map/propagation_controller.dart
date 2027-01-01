@@ -83,6 +83,8 @@ class PropagationController extends ChangeNotifier {
 
   double? _originLat;
   double? _originLng;
+  double? _gpsAltitudeM;
+  double? _demOriginElevationM;
   bool _offlineOnly = false;
   DemElevationGrid? _cachedDem;
   List<AtmosphereProfile> _hourlyProfiles = const [];
@@ -103,6 +105,10 @@ class PropagationController extends ChangeNotifier {
   String? get hfError => _hfError;
   double? get originLat => _originLat;
   double? get originLng => _originLng;
+  double? get autoElevationM => _gpsAltitudeM ?? _demOriginElevationM;
+  bool get autoElevationFromGps => _gpsAltitudeM != null;
+  double? get effectiveStationElevationM =>
+      config.stationElevationOverrideM ?? autoElevationM;
   int get maxForecastHour =>
       _hourlyProfiles.isEmpty ? 48 : math.min(48, _hourlyProfiles.length - 1);
 
@@ -122,21 +128,38 @@ class PropagationController extends ChangeNotifier {
     _repo.updateConfig(next);
   }
 
-  void setOrigin(double lat, double lng, {required bool offlineOnly}) {
+  void setOrigin(
+    double lat,
+    double lng, {
+    required bool offlineOnly,
+    double? gpsAltitudeM,
+  }) {
     final prevLat = _originLat;
     final prevLng = _originLng;
+    final validAlt =
+        gpsAltitudeM != null && gpsAltitudeM.isFinite && gpsAltitudeM > -430.0 && gpsAltitudeM < 12000.0
+            ? gpsAltitudeM
+            : null;
+    final altChanged = config.stationElevationOverrideM == null &&
+        validAlt != null &&
+        (_gpsAltitudeM == null || (_gpsAltitudeM! - validAlt).abs() > 15.0);
     final movedSignificantly = prevLat == null ||
         prevLng == null ||
         _approxDistanceKm(prevLat, prevLng, lat, lng) > 0.25;
     final offlineChanged = _offlineOnly != offlineOnly;
     _originLat = lat;
     _originLng = lng;
+    _gpsAltitudeM = validAlt;
     _offlineOnly = offlineOnly;
     final needsInitial = _grid == null && _state is PropagationIdle;
     if (config.vhfEnabled &&
-        (movedSignificantly || needsInitial || (offlineChanged && !offlineOnly))) {
+        (movedSignificantly ||
+            needsInitial ||
+            altChanged ||
+            (offlineChanged && !offlineOnly))) {
       if (movedSignificantly) {
         _cachedDem = null;
+        _demOriginElevationM = null;
         _hourlyProfiles = const [];
       }
       _scheduleRecompute(immediate: _grid == null);
@@ -223,6 +246,7 @@ class PropagationController extends ChangeNotifier {
 
   Future<void> forceRefresh() async {
     _cachedDem = null;
+    _demOriginElevationM = null;
     _hourlyProfiles = const [];
     if (config.vhfEnabled) {
       await _runRecompute();
@@ -248,11 +272,17 @@ class PropagationController extends ChangeNotifier {
     }
     final grid = _grid;
     final rf = cfg.activeBandConfig;
+    final targetElev = effectiveStationElevationM;
+    final elevChanged = grid != null &&
+        targetElev != null &&
+        (grid.originElevationM - targetElev).abs() > 0.5;
     final needsHeavyRecompute = grid == null ||
         grid.freqMhz != rf.freqMhz ||
         grid.txHeightM != rf.txHeightM ||
         grid.rxHeightM != rf.rxHeightM ||
-        grid.radiusKm != cfg.radiusKm;
+        grid.radiusKm != cfg.radiusKm ||
+        grid.noiseEnv != rf.noiseEnv ||
+        elevChanged;
     if (needsHeavyRecompute) {
       if (grid != null && grid.radiusKm != cfg.radiusKm) {
         _cachedDem = null;
@@ -269,7 +299,7 @@ class PropagationController extends ChangeNotifier {
       unawaited(_runRecompute());
       return;
     }
-    _recomputeDebounce = Timer(const Duration(milliseconds: 180), () {
+    _recomputeDebounce = Timer(const Duration(milliseconds: 220), () {
       if (!_disposed && config.vhfEnabled) {
         unawaited(_runRecompute());
       }
@@ -302,6 +332,7 @@ class PropagationController extends ChangeNotifier {
         case DemFetchHit(:final grid):
           dem = grid;
           _cachedDem = grid;
+          _demOriginElevationM = grid.sample(lat, lng);
         case DemFetchOfflineMiss(:final tileCount):
           _state = PropagationError(
             kind: PropagationErrorKind.demOfflineMiss,
@@ -331,6 +362,8 @@ class PropagationController extends ChangeNotifier {
           notifyListeners();
           return;
       }
+    } else {
+      _demOriginElevationM ??= dem.sample(lat, lng);
     }
 
     if (_hourlyProfiles.isEmpty) {
@@ -364,6 +397,8 @@ class PropagationController extends ChangeNotifier {
           DateTime.now().toUtc().add(Duration(hours: _forecastHour)),
         );
 
+    final elevOverride = cfg.stationElevationOverrideM ?? _gpsAltitudeM;
+
     final grid = await computePathLossGridAsync(
       originLat: lat,
       originLng: lng,
@@ -375,6 +410,8 @@ class PropagationController extends ChangeNotifier {
       atmosphere: atmosphere,
       timePercent: cfg.timePercent,
       locationPercent: cfg.locationPercent,
+      noiseEnv: rf.noiseEnv,
+      originElevationOverrideM: elevOverride,
     );
     if (_disposed || ticket != _epoch) return;
 

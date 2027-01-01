@@ -5545,5 +5545,10 @@
   "propInspectReqTx": "TX req.",
   "propApply": "Aplicar",
   "propInvalidRange": "Fuera de rango",
-  "propInvalidTiers": "Niveles ascendentes"
+  "propInvalidTiers": "Niveles ascendentes",
+  "propAntennaLength": "Longitud de antena (cm)",
+  "propStationElevation": "Altitud estación (m)",
+  "propAuto": "Auto",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM"
 }

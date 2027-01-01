@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/radio/path_loss_colormap.dart';
 import '../../../domain/radio/path_loss_grid.dart';
-import '../../widgets/common_widgets.dart';
 import '../../../model/hf_state.dart';
 import '../../../model/propagation_overlay_settings.dart';
 import '../../presentation/hf_presentation.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
 import 'propagation_controller.dart';
 
 class PropagationLegend extends StatelessWidget {
@@ -24,6 +24,7 @@ class PropagationLegend extends StatelessWidget {
     final cfg = controller.config;
     final state = controller.state;
     final inspected = controller.inspectedPoint;
+    final elevM = controller.effectiveStationElevationM;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -40,7 +41,7 @@ class PropagationLegend extends StatelessWidget {
         MaterialSurface(
           radius: 12,
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 168),
+            constraints: const BoxConstraints(maxWidth: 184),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: C.surfaceFillStrong,
@@ -55,9 +56,17 @@ class PropagationLegend extends StatelessWidget {
                   _buildVhfHeader(s, cfg, state),
                   const SizedBox(height: 6),
                   ..._buildVhfRows(cfg),
+                  if (elevM != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        '${cfg.activeVhfBand.label} · ${cfg.radiusKm.round()}km · ${elevM.round()}m',
+                        style: ts(10, c: C.slate),
+                      ),
+                    ),
                   if (state case PropagationReady(:final atmosphere, :final weatherWarning))
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 3),
                       child: _buildAtmoLine(s, atmosphere, weatherWarning),
                     ),
                   if (state case PropagationError(:final kind, :final detail))

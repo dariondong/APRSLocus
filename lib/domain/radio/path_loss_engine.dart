@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../../model/propagation_overlay_settings.dart';
 import 'path_loss_grid.dart';
 
 class PressureLevelSample {
@@ -115,6 +116,31 @@ class PathLossEngine {
     return 6.9 + 20.0 * (math.log(term) / math.ln10);
   }
 
+  static double terminalClutterLossDb({
+    required double freqMhz,
+    required double heightAglM,
+    required NoiseEnvironment noiseEnv,
+  }) {
+    final (double clutterHeightM, double baseDb) = switch (noiseEnv) {
+      NoiseEnvironment.quietRural => (0.0, 0.0),
+      NoiseEnvironment.rural => (4.0, 5.5),
+      NoiseEnvironment.suburban => (10.0, 11.5),
+      NoiseEnvironment.urban => (20.0, 18.5),
+    };
+    if (clutterHeightM <= 0.0 || heightAglM >= clutterHeightM * 1.2) {
+      return 0.0;
+    }
+    final freqFactor = math
+        .pow((freqMhz / 400.0).clamp(0.12, 8.0), 0.30)
+        .toDouble()
+        .clamp(0.55, 1.75);
+    final u = (6.0 * ((heightAglM / clutterHeightM) - 0.625)).clamp(-10.0, 10.0);
+    final e2u = math.exp(2.0 * u);
+    final tanhU = (e2u - 1.0) / (e2u + 1.0);
+    final heightFactor = 0.5 * (1.0 - tanhU);
+    return baseDb * freqFactor * heightFactor;
+  }
+
   static double computePathLossDb({
     required double freqMhz,
     required double distanceKm,
@@ -124,14 +150,18 @@ class PathLossEngine {
     required AtmosphereProfile atmosphere,
     required double timePercent,
     required double locationPercent,
+    NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
+    double? txAbsElevationOverrideM,
+    double? txClutterHeightAglM,
+    int? profileLength,
   }) {
+    final nPts = profileLength ?? profileElevM.length;
     if (distanceKm <= 0.05) {
       return 32.45 +
           20.0 * (math.log(freqMhz) / math.ln10) +
           20.0 * (math.log(0.05) / math.ln10);
     }
-    final nPts = profileElevM.length;
-    if (nPts < 2) {
+    if (nPts < 2 || nPts > profileElevM.length) {
       throw ArgumentError('profileElevM requires at least 2 samples');
     }
 
@@ -140,8 +170,9 @@ class PathLossEngine {
     final aeKm = earthRadiusKm * atmosphere.kFactor;
     final dTotalM = distanceKm * 1000.0;
 
-    final hTxAbs = profileElevM[0] + txHeightM;
+    final hTxAbs = txAbsElevationOverrideM ?? (profileElevM[0] + txHeightM);
     final hRxAbs = profileElevM[nPts - 1] + rxHeightM;
+    final effTxAglM = txClutterHeightAglM ?? txHeightM;
 
     final lbfs = 92.44 +
         20.0 * (math.log(fGhz) / math.ln10) +
@@ -149,6 +180,7 @@ class PathLossEngine {
 
     final lDiffActual = _bullingtonLossDb(
       profileElevM: profileElevM,
+      nPts: nPts,
       hTxAbs: hTxAbs,
       hRxAbs: hRxAbs,
       distanceKm: distanceKm,
@@ -156,24 +188,14 @@ class PathLossEngine {
       lambdaM: lambdaM,
     );
 
-    final smoothProfile = Float32List(nPts);
-    final h0 = profileElevM[0];
-    final h1 = profileElevM[nPts - 1];
-    for (var i = 0; i < nPts; i++) {
-      final frac = i / (nPts - 1);
-      smoothProfile[i] = h0 + (h1 - h0) * frac;
-    }
-    final lDiffSmooth = _bullingtonLossDb(
-      profileElevM: smoothProfile,
-      hTxAbs: hTxAbs,
-      hRxAbs: hRxAbs,
-      distanceKm: distanceKm,
-      aeKm: aeKm,
-      lambdaM: lambdaM,
-    );
+    final bulgeMidM = (distanceKm * distanceKm * 1000.0) / (8.0 * aeKm);
+    final hDiffSmooth = bulgeMidM - 0.5 * (effTxAglM + rxHeightM);
+    final vSmooth = hDiffSmooth * math.sqrt(8.0 / (lambdaM * dTotalM));
+    final lDiffSmooth = knifeEdgeLossDb(vSmooth);
+
     final lSph = _sphericalEarthLossDb(
       distanceKm: distanceKm,
-      hTxM: txHeightM,
+      hTxM: effTxAglM,
       hRxM: rxHeightM,
       aeKm: aeKm,
       freqMhz: freqMhz,
@@ -184,6 +206,7 @@ class PathLossEngine {
 
     final thetaRad = _horizonAngleSumRad(
       profileElevM: profileElevM,
+      nPts: nPts,
       hTxAbs: hTxAbs,
       hRxAbs: hRxAbs,
       distanceKm: distanceKm,
@@ -207,32 +230,43 @@ class PathLossEngine {
 
     final combined = _combineLossesDb(lLosDiff, lTropo, lAnomalous);
 
+    final clutterTx = terminalClutterLossDb(
+      freqMhz: freqMhz,
+      heightAglM: effTxAglM,
+      noiseEnv: noiseEnv,
+    );
+    final clutterRx = terminalClutterLossDb(
+      freqMhz: freqMhz,
+      heightAglM: rxHeightM,
+      noiseEnv: noiseEnv,
+    );
+
     final sigmaL = 0.024 * freqMhz > 5.5 ? 5.5 : (3.5 + 0.005 * freqMhz);
     final locMargin = -sigmaL * _invNormCdf(locationPercent / 100.0);
-    final total = combined + locMargin;
+    final total = combined + clutterTx + clutterRx + locMargin;
     if (dTotalM > 0 && total < lbfs) return lbfs;
     return total;
   }
 
   static double _bullingtonLossDb({
     required Float32List profileElevM,
+    required int nPts,
     required double hTxAbs,
     required double hRxAbs,
     required double distanceKm,
     required double aeKm,
     required double lambdaM,
   }) {
-    final nPts = profileElevM.length;
     if (nPts <= 2) return 0.0;
-    final ce = 1.0 / (2.0 * aeKm);
+    final ce1000 = 1000.0 / (2.0 * aeKm);
+    final invSpan = 1.0 / (nPts - 1);
 
     var sTim = double.negativeInfinity;
     var sRim = double.negativeInfinity;
     for (var i = 1; i < nPts - 1; i++) {
-      final diKm = distanceKm * (i / (nPts - 1));
+      final diKm = distanceKm * (i * invSpan);
       final drKm = distanceKm - diKm;
-      final bulgeM = (diKm * drKm * ce) * 1000.0;
-      final hi = profileElevM[i] + bulgeM;
+      final hi = profileElevM[i] + diKm * drKm * ce1000;
       final st = (hi - hTxAbs) / diKm;
       if (st > sTim) sTim = st;
       final sr = (hi - hRxAbs) / drKm;
@@ -242,17 +276,13 @@ class PathLossEngine {
     final sTr = (hRxAbs - hTxAbs) / distanceKm;
     if (sTim < sTr) {
       var vMax = double.negativeInfinity;
+      final numFactor = (2.0 * distanceKm) / (lambdaM * 1000.0);
       for (var i = 1; i < nPts - 1; i++) {
-        final diKm = distanceKm * (i / (nPts - 1));
+        final diKm = distanceKm * (i * invSpan);
         final drKm = distanceKm - diKm;
-        final bulgeM = (diKm * drKm * ce) * 1000.0;
         final hLos = hTxAbs + sTr * diKm;
-        final hDiff = profileElevM[i] + bulgeM - hLos;
-        final v = hDiff *
-            math.sqrt(
-              (2.0 * distanceKm * 1000.0) /
-                  (lambdaM * diKm * 1000.0 * drKm * 1000.0),
-            );
+        final hDiff = profileElevM[i] + diKm * drKm * ce1000 - hLos;
+        final v = hDiff * math.sqrt(numFactor / (diKm * drKm));
         if (v > vMax) vMax = v;
       }
       return knifeEdgeLossDb(vMax);
@@ -267,10 +297,7 @@ class PathLossEngine {
     final hLosAtB = hTxAbs + sTr * dbKm;
     final drbKm = distanceKm - dbKm;
     final vB = (hb - hLosAtB) *
-        math.sqrt(
-          (2.0 * distanceKm * 1000.0) /
-              (lambdaM * dbKm * 1000.0 * drbKm * 1000.0),
-        );
+        math.sqrt((2.0 * distanceKm) / (lambdaM * 1000.0 * dbKm * drbKm));
     return knifeEdgeLossDb(vB);
   }
 
@@ -281,36 +308,40 @@ class PathLossEngine {
     required double aeKm,
     required double freqMhz,
   }) {
-    final dLosKm = math.sqrt(2.0 * aeKm * hTxM / 1000.0) +
-        math.sqrt(2.0 * aeKm * hRxM / 1000.0);
+    final safeTx = math.max(0.5, hTxM);
+    final safeRx = math.max(0.5, hRxM);
+    final dLosKm = math.sqrt(2.0 * aeKm * safeTx / 1000.0) +
+        math.sqrt(2.0 * aeKm * safeRx / 1000.0);
     if (distanceKm <= dLosKm) return 0.0;
     final dBeyondKm = distanceKm - dLosKm;
-    final beta = 0.00005 *
+    final alphaDbPerKm = 17.6 *
+        2.188 *
         math.pow(freqMhz, 1.0 / 3.0) *
-        math.pow(aeKm / 8500.0, -2.0 / 3.0);
-    return (beta * dBeyondKm * 1000.0).clamp(0.0, 90.0).toDouble();
+        math.pow(aeKm, -2.0 / 3.0);
+    final grazing = 6.0 * (dBeyondKm / (dBeyondKm + 1.5));
+    return (grazing + alphaDbPerKm * dBeyondKm).clamp(0.0, 120.0).toDouble();
   }
 
   static double _horizonAngleSumRad({
     required Float32List profileElevM,
+    required int nPts,
     required double hTxAbs,
     required double hRxAbs,
     required double distanceKm,
     required double aeKm,
   }) {
-    final nPts = profileElevM.length;
+    final inv2Ae = 1.0 / (2.0 * aeKm);
+    final invSpan = 1.0 / (nPts - 1);
     var thetaT = (hRxAbs - hTxAbs) / (distanceKm * 1000.0) -
-        distanceKm / (2.0 * aeKm);
+        distanceKm * inv2Ae;
     var thetaR = (hTxAbs - hRxAbs) / (distanceKm * 1000.0) -
-        distanceKm / (2.0 * aeKm);
+        distanceKm * inv2Ae;
     for (var i = 1; i < nPts - 1; i++) {
-      final diKm = distanceKm * (i / (nPts - 1));
+      final diKm = distanceKm * (i * invSpan);
       final drKm = distanceKm - diKm;
-      final t1 = (profileElevM[i] - hTxAbs) / (diKm * 1000.0) -
-          diKm / (2.0 * aeKm);
+      final t1 = (profileElevM[i] - hTxAbs) / (diKm * 1000.0) - diKm * inv2Ae;
       if (t1 > thetaT) thetaT = t1;
-      final t2 = (profileElevM[i] - hRxAbs) / (drKm * 1000.0) -
-          drKm / (2.0 * aeKm);
+      final t2 = (profileElevM[i] - hRxAbs) / (drKm * 1000.0) - drKm * inv2Ae;
       if (t2 > thetaR) thetaR = t2;
     }
     return math.max(0.0001, distanceKm / aeKm + thetaT + thetaR);
@@ -405,85 +436,109 @@ class PathLossEngine {
     required AtmosphereProfile atmosphere,
     required double timePercent,
     required double locationPercent,
-    int gridSize = 180,
-    int azimuthCount = 180,
-    int radialSteps = 90,
+    NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
+    double? originElevationOverrideM,
+    int gridSize = 360,
+    int azimuthCount = 360,
+    int radialSteps = 160,
   }) {
     final bounds = boundsForRadius(originLat, originLng, radiusKm);
     final radialLoss = Float32List(azimuthCount * radialSteps);
     final profileBuf = Float32List(radialSteps + 1);
     final cosOriginLat = math.max(0.15, math.cos(originLat * math.pi / 180.0));
-    final originElev = dem.sample(originLat, originLng);
+    final demOriginElev = dem.sample(originLat, originLng);
+    final effectiveOriginElev = originElevationOverrideM ?? demOriginElev;
+    final txAbsElev = effectiveOriginElev + txHeightM;
+    final effTxAglM = math.max(
+      txHeightM,
+      (effectiveOriginElev - demOriginElev) + txHeightM,
+    );
+
+    final inv111 = 1.0 / 111.32;
+    final invLngScale = 1.0 / (111.32 * cosOriginLat);
 
     for (var az = 0; az < azimuthCount; az++) {
       final bearing = (az * 2.0 * math.pi) / azimuthCount;
       final sinB = math.sin(bearing);
       final cosB = math.cos(bearing);
-      profileBuf[0] = originElev;
+      profileBuf[0] = demOriginElev;
 
       for (var step = 1; step <= radialSteps; step++) {
         final distKm = (radiusKm * step) / radialSteps;
-        final lat = originLat + (distKm * cosB) / 111.32;
-        final lng = originLng + (distKm * sinB) / (111.32 * cosOriginLat);
+        final lat = originLat + (distKm * cosB) * inv111;
+        final lng = originLng + (distKm * sinB) * invLngScale;
         profileBuf[step] = dem.sample(lat, lng);
 
-        final subProfile = Float32List.sublistView(profileBuf, 0, step + 1);
         radialLoss[az * radialSteps + (step - 1)] = computePathLossDb(
           freqMhz: freqMhz,
           distanceKm: distKm,
           txHeightM: txHeightM,
           rxHeightM: rxHeightM,
-          profileElevM: subProfile,
+          profileElevM: profileBuf,
+          profileLength: step + 1,
           atmosphere: atmosphere,
           timePercent: timePercent,
           locationPercent: locationPercent,
+          noiseEnv: noiseEnv,
+          txAbsElevationOverrideM: txAbsElev,
+          txClutterHeightAglM: effTxAglM,
         );
       }
     }
 
     final lossDb = Float32List(gridSize * gridSize);
+    final nearLoss = 32.45 +
+        20.0 * (math.log(freqMhz) / math.ln10) +
+        20.0 * (math.log(0.05) / math.ln10);
+    final invGridSpan = 1.0 / (gridSize - 1);
+    final azScale = azimuthCount / (2.0 * math.pi);
+    final stepScale = radialSteps / radiusKm;
+
     for (var y = 0; y < gridSize; y++) {
-      final lat = bounds.north - (y / (gridSize - 1)) * bounds.latSpan;
+      final lat = bounds.north - (y * invGridSpan) * bounds.latSpan;
       final dyKm = (lat - originLat) * 111.32;
+      final rowOff = y * gridSize;
       for (var x = 0; x < gridSize; x++) {
-        final lng = bounds.west + (x / (gridSize - 1)) * bounds.lngSpan;
+        final lng = bounds.west + (x * invGridSpan) * bounds.lngSpan;
         final dxKm = (lng - originLng) * 111.32 * cosOriginLat;
         final distKm = math.sqrt(dxKm * dxKm + dyKm * dyKm);
         if (distKm > radiusKm) {
-          lossDb[y * gridSize + x] = double.nan;
+          lossDb[rowOff + x] = double.nan;
           continue;
         }
         if (distKm <= 0.05) {
-          lossDb[y * gridSize + x] = 32.45 +
-              20.0 * (math.log(freqMhz) / math.ln10) +
-              20.0 * (math.log(0.05) / math.ln10);
+          lossDb[rowOff + x] = nearLoss;
           continue;
         }
         var bearing = math.atan2(dxKm, dyKm);
         if (bearing < 0) bearing += 2.0 * math.pi;
-        final fAz = (bearing / (2.0 * math.pi)) * azimuthCount;
-        final az0 = fAz.floor() % azimuthCount;
+        final fAz = bearing * azScale;
+        final azFloor = fAz.floor();
+        final az0 = azFloor % azimuthCount;
         final az1 = (az0 + 1) % azimuthCount;
-        final tAz = fAz - fAz.floor();
+        final tAz = fAz - azFloor;
 
-        final fStep = (distKm / radiusKm) * radialSteps - 1.0;
+        final fStep = distKm * stepScale - 1.0;
         final s0 = fStep.floor().clamp(0, radialSteps - 1);
         final s1 = (s0 + 1).clamp(0, radialSteps - 1);
         final tS = (fStep - s0).clamp(0.0, 1.0);
 
-        final v00 = radialLoss[az0 * radialSteps + s0];
-        final v10 = radialLoss[az1 * radialSteps + s0];
-        final v01 = radialLoss[az0 * radialSteps + s1];
-        final v11 = radialLoss[az1 * radialSteps + s1];
-        final v0 = v00 * (1.0 - tAz) + v10 * tAz;
-        final v1 = v01 * (1.0 - tAz) + v11 * tAz;
-        lossDb[y * gridSize + x] = v0 * (1.0 - tS) + v1 * tS;
+        final off0 = az0 * radialSteps;
+        final off1 = az1 * radialSteps;
+        final v00 = radialLoss[off0 + s0];
+        final v10 = radialLoss[off1 + s0];
+        final v01 = radialLoss[off0 + s1];
+        final v11 = radialLoss[off1 + s1];
+        final v0 = v00 + (v10 - v00) * tAz;
+        final v1 = v01 + (v11 - v01) * tAz;
+        lossDb[rowOff + x] = v0 + (v1 - v0) * tS;
       }
     }
 
     return PathLossGrid(
       originLat: originLat,
       originLng: originLng,
+      originElevationM: effectiveOriginElev,
       bounds: bounds,
       cols: gridSize,
       rows: gridSize,
@@ -491,6 +546,7 @@ class PathLossEngine {
       txHeightM: txHeightM,
       rxHeightM: rxHeightM,
       radiusKm: radiusKm,
+      noiseEnv: noiseEnv,
       atmosphere: atmosphere,
       lossDb: lossDb,
     );

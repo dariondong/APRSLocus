@@ -5545,5 +5545,10 @@
   "propInspectReqTx": "Req TX",
   "propApply": "Apply",
   "propInvalidRange": "Out of range",
-  "propInvalidTiers": "Tiers must increase"
+  "propInvalidTiers": "Tiers must increase",
+  "propAntennaLength": "Antenna length (cm)",
+  "propStationElevation": "Station elevation (m ASL)",
+  "propAuto": "Auto",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM"
 }

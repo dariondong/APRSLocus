@@ -104,57 +104,29 @@ class PropagationRepositoryImpl extends ChangeNotifier
     final yMin = _latToTileY(bounds.north, n);
     final yMax = _latToTileY(bounds.south, n);
 
-    final tiles = <String, Float32List>{};
-    var missingCount = 0;
-
+    final coords = <(int, int)>[];
     for (var ty = yMin; ty <= yMax; ty++) {
       for (var tx = xMin; tx <= xMax; tx++) {
-        final key = '$z/$tx/$ty';
-        final cached = await _demCache.getDecodedTile(z, tx, ty);
-        if (cached != null) {
-          tiles[key] = cached;
-          continue;
-        }
-        final diskPng = await _demCache.getRawPng(z, tx, ty);
-        if (diskPng != null) {
-          final decoded = await _decodeTerrariumPng(diskPng);
-          switch (decoded) {
-            case _TerrariumOk(:final heights):
-              await _demCache.putTile(z, tx, ty, diskPng, heights);
-              tiles[key] = heights;
-            case _TerrariumFail(:final reason):
-              return DemFetchDecodeError('$key: $reason');
-          }
-          continue;
-        }
-        if (offlineOnly) {
+        coords.add((tx, ty));
+      }
+    }
+
+    final outcomes = await Future.wait(
+      coords.map((c) => _loadSingleTile(z, c.$1, c.$2, offlineOnly)),
+    );
+
+    final tiles = <String, Float32List>{};
+    var missingCount = 0;
+    for (var i = 0; i < coords.length; i++) {
+      final (tx, ty) = coords[i];
+      final key = '$z/$tx/$ty';
+      switch (outcomes[i]) {
+        case _SingleTileHit(:final heights):
+          tiles[key] = heights;
+        case _SingleTileOfflineMiss():
           missingCount++;
-          continue;
-        }
-        final url = _config.demUrlTemplate
-            .replaceAll('{z}', '$z')
-            .replaceAll('{x}', '$tx')
-            .replaceAll('{y}', '$ty');
-        final uri = Uri.parse(url);
-        final fetchOutcome = await _fetchTileBytesWithRetry(uri);
-        switch (fetchOutcome) {
-          case _TileBytesOk(:final bytes):
-            if (!DemTileCache.isValidPng(bytes)) {
-              return DemFetchDecodeError('Invalid PNG header for $key');
-            }
-            final decoded = await _decodeTerrariumPng(bytes);
-            switch (decoded) {
-              case _TerrariumOk(:final heights):
-                await _demCache.putTile(z, tx, ty, bytes, heights);
-                tiles[key] = heights;
-              case _TerrariumFail(:final reason):
-                return DemFetchDecodeError('$key: $reason');
-            }
-          case _TileBytesHttp(:final statusCode):
-            return DemFetchHttpError(statusCode, uri);
-          case _TileBytesNet(:final message):
-            return DemFetchNetworkError(message);
-        }
+        case _SingleTileError(:final error):
+          return error;
       }
     }
 
@@ -162,23 +134,43 @@ class PropagationRepositoryImpl extends ChangeNotifier
       return DemFetchOfflineMiss(missingCount);
     }
 
-    const sampleCols = 160;
-    const sampleRows = 160;
+    const sampleCols = 360;
+    const sampleRows = 360;
     final gridElev = Float32List(sampleCols * sampleRows);
+    final xCount = xMax - xMin + 1;
+    final yCount = yMax - yMin + 1;
+    final mosaicW = xCount * 256;
+    final mosaicH = yCount * 256;
+
+    double sampleMosaic(int mx, int my) {
+      final cx = mx.clamp(0, mosaicW - 1);
+      final cy = my.clamp(0, mosaicH - 1);
+      final tx = xMin + (cx >> 8);
+      final ty = yMin + (cy >> 8);
+      final px = cx & 0xFF;
+      final py = cy & 0xFF;
+      return tiles['$z/$tx/$ty']![(py << 8) + px];
+    }
+
     for (var row = 0; row < sampleRows; row++) {
-      final lat =
-          bounds.north - (row / (sampleRows - 1)) * bounds.latSpan;
-      final fyTile = _latToTileYFloat(lat, n);
-      final ty = fyTile.floor().clamp(yMin, yMax);
-      final py = ((fyTile - ty) * 256.0).floor().clamp(0, 255);
+      final lat = bounds.north - (row / (sampleRows - 1)) * bounds.latSpan;
+      final fyMosaic = (_latToTileYFloat(lat, n) - yMin) * 256.0 - 0.5;
+      final my0 = fyMosaic.floor();
+      final tyFrac = (fyMosaic - my0).clamp(0.0, 1.0);
+      final rowOff = row * sampleCols;
       for (var col = 0; col < sampleCols; col++) {
-        final lng =
-            bounds.west + (col / (sampleCols - 1)) * bounds.lngSpan;
-        final fxTile = _lngToTileXFloat(lng, n);
-        final tx = fxTile.floor().clamp(xMin, xMax);
-        final px = ((fxTile - tx) * 256.0).floor().clamp(0, 255);
-        final tile = tiles['$z/$tx/$ty']!;
-        gridElev[row * sampleCols + col] = tile[py * 256 + px];
+        final lng = bounds.west + (col / (sampleCols - 1)) * bounds.lngSpan;
+        final fxMosaic = (_lngToTileXFloat(lng, n) - xMin) * 256.0 - 0.5;
+        final mx0 = fxMosaic.floor();
+        final txFrac = (fxMosaic - mx0).clamp(0.0, 1.0);
+
+        final h00 = sampleMosaic(mx0, my0);
+        final h10 = sampleMosaic(mx0 + 1, my0);
+        final h01 = sampleMosaic(mx0, my0 + 1);
+        final h11 = sampleMosaic(mx0 + 1, my0 + 1);
+        final top = h00 + (h10 - h00) * txFrac;
+        final bot = h01 + (h11 - h01) * txFrac;
+        gridElev[rowOff + col] = top + (bot - top) * tyFrac;
       }
     }
 
@@ -190,6 +182,61 @@ class PropagationRepositoryImpl extends ChangeNotifier
         elevationsM: gridElev,
       ),
     );
+  }
+
+  Future<_SingleTileOutcome> _loadSingleTile(
+    int z,
+    int tx,
+    int ty,
+    bool offlineOnly,
+  ) async {
+    final key = '$z/$tx/$ty';
+    final cached = await _demCache.getDecodedTile(z, tx, ty);
+    if (cached != null) {
+      return _SingleTileHit(cached);
+    }
+    final diskPng = await _demCache.getRawPng(z, tx, ty);
+    if (diskPng != null) {
+      final decoded = await _decodeTerrariumPng(diskPng);
+      return switch (decoded) {
+        _TerrariumOk(:final heights) => () async {
+            await _demCache.putTile(z, tx, ty, diskPng, heights);
+            return _SingleTileHit(heights);
+          }(),
+        _TerrariumFail(:final reason) => Future.value(
+            _SingleTileError(DemFetchDecodeError('$key: $reason')),
+          ),
+      };
+    }
+    if (offlineOnly) {
+      return const _SingleTileOfflineMiss();
+    }
+    final url = _config.demUrlTemplate
+        .replaceAll('{z}', '$z')
+        .replaceAll('{x}', '$tx')
+        .replaceAll('{y}', '$ty');
+    final uri = Uri.parse(url);
+    final fetchOutcome = await _fetchTileBytesWithRetry(uri);
+    switch (fetchOutcome) {
+      case _TileBytesOk(:final bytes):
+        if (!DemTileCache.isValidPng(bytes)) {
+          return _SingleTileError(
+            DemFetchDecodeError('Invalid PNG header for $key'),
+          );
+        }
+        final decoded = await _decodeTerrariumPng(bytes);
+        switch (decoded) {
+          case _TerrariumOk(:final heights):
+            await _demCache.putTile(z, tx, ty, bytes, heights);
+            return _SingleTileHit(heights);
+          case _TerrariumFail(:final reason):
+            return _SingleTileError(DemFetchDecodeError('$key: $reason'));
+        }
+      case _TileBytesHttp(:final statusCode):
+        return _SingleTileError(DemFetchHttpError(statusCode, uri));
+      case _TileBytesNet(:final message):
+        return _SingleTileError(DemFetchNetworkError(message));
+    }
   }
 
   @override
@@ -369,8 +416,9 @@ class PropagationRepositoryImpl extends ChangeNotifier
 
   static int _chooseDemZoom(GeoBounds bounds) {
     final span = math.max(bounds.latSpan, bounds.lngSpan);
-    if (span <= 0.8) return 10;
-    if (span <= 2.2) return 9;
+    if (span <= 0.6) return 11;
+    if (span <= 1.5) return 10;
+    if (span <= 3.2) return 9;
     return 8;
   }
 
@@ -389,6 +437,26 @@ class PropagationRepositoryImpl extends ChangeNotifier
 
   static int _latToTileY(double lat, int n) =>
       _latToTileYFloat(lat, n).floor().clamp(0, n - 1);
+}
+
+sealed class _SingleTileOutcome {
+  const _SingleTileOutcome();
+}
+
+final class _SingleTileHit extends _SingleTileOutcome {
+  const _SingleTileHit(this.heights);
+
+  final Float32List heights;
+}
+
+final class _SingleTileOfflineMiss extends _SingleTileOutcome {
+  const _SingleTileOfflineMiss();
+}
+
+final class _SingleTileError extends _SingleTileOutcome {
+  const _SingleTileError(this.error);
+
+  final DemFetchResult error;
 }
 
 sealed class _TileBytesOutcome {

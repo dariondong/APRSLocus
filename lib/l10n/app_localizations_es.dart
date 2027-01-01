@@ -13109,6 +13109,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get propApply => "Aplicar";
+  @override
+  String get propAntennaLength => 'Longitud de antena (cm)';
+  @override
+  String get propStationElevation => 'Altitud estación (m)';
+  @override
+  String get propAuto => 'Auto';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => 'DEM';
 
   @override
   String get propInvalidRange => "Fuera de rango";

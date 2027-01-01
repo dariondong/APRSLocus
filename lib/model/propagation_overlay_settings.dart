@@ -20,7 +20,11 @@ enum PropagationMode {
 enum PropagationBand {
   m6('6m', '6m', 50.62, false),
   m2('2m', '2m', 144.64, false),
+  m125('1.25m', '1.25m', 223.50, false),
   cm70('70cm', '70cm', 431.04, false),
+  cm33('33cm', '33cm', 915.00, false),
+  cm23('23cm', '23cm', 1294.00, false),
+  cm13('13cm', '13cm', 2400.00, false),
   hf80_40('80m-40m', '80m/40m', 7.05, true),
   hf30_20('30m-20m', '30m/20m', 10.1476, true),
   hf17_15('17m-15m', '17m/15m', 18.10, true),
@@ -38,7 +42,15 @@ enum PropagationBand {
   final double defaultFreqMhz;
   final bool isHf;
 
-  static const List<PropagationBand> vhfUhfBands = [m6, m2, cm70];
+  static const List<PropagationBand> vhfUhfBands = [
+    m6,
+    m2,
+    m125,
+    cm70,
+    cm33,
+    cm23,
+    cm13,
+  ];
 
   static const List<PropagationBand> hfBands = [
     hf80_40,
@@ -123,6 +135,7 @@ class BandRfConfig {
   BandRfConfig({
     required this.freqMhz,
     required this.txPowerWatts,
+    required this.antennaLengthCm,
     required this.txHeightM,
     required this.rxHeightM,
     required this.txGainDbi,
@@ -141,11 +154,20 @@ class BandRfConfig {
         'must be in (0, 2000] W',
       );
     }
-    if (!txHeightM.isFinite || txHeightM < 1.0 || txHeightM > 3000.0) {
-      throw RangeError.value(txHeightM, 'txHeightM', 'must be in [1, 3000] m');
+    if (!antennaLengthCm.isFinite ||
+        antennaLengthCm < 0.5 ||
+        antennaLengthCm > 2000.0) {
+      throw RangeError.value(
+        antennaLengthCm,
+        'antennaLengthCm',
+        'must be in [0.5, 2000] cm',
+      );
     }
-    if (!rxHeightM.isFinite || rxHeightM < 1.0 || rxHeightM > 3000.0) {
-      throw RangeError.value(rxHeightM, 'rxHeightM', 'must be in [1, 3000] m');
+    if (!txHeightM.isFinite || txHeightM < 0.5 || txHeightM > 3000.0) {
+      throw RangeError.value(txHeightM, 'txHeightM', 'must be in [0.5, 3000] m');
+    }
+    if (!rxHeightM.isFinite || rxHeightM < 0.5 || rxHeightM > 3000.0) {
+      throw RangeError.value(rxHeightM, 'rxHeightM', 'must be in [0.5, 3000] m');
     }
     if (!txGainDbi.isFinite || txGainDbi < -10.0 || txGainDbi > 40.0) {
       throw RangeError.value(txGainDbi, 'txGainDbi', 'must be in [-10, 40] dBi');
@@ -167,39 +189,116 @@ class BandRfConfig {
     }
   }
 
+  static double wavelengthCm(double freqMhz) => 29979.2458 / freqMhz;
+
+  static double quarterWaveCm(double freqMhz) {
+    final raw = wavelengthCm(freqMhz) * 0.2375;
+    return (raw * 10.0).round() / 10.0;
+  }
+
+  static double estimateGainDbiFromLength(double lengthCm, double freqMhz) {
+    final lambdaCm = wavelengthCm(freqMhz);
+    final ratio = lengthCm / lambdaCm;
+    double gain;
+    if (ratio < 0.2375) {
+      gain = 20.0 * (math.log(math.max(0.02, ratio / 0.2375)) / math.ln10);
+    } else if (ratio <= 0.5) {
+      final t = (ratio - 0.2375) / (0.5 - 0.2375);
+      gain = t * 2.15;
+    } else if (ratio <= 0.625) {
+      final t = (ratio - 0.5) / (0.625 - 0.5);
+      gain = 2.15 + t * 1.05;
+    } else {
+      gain = 3.2 + 3.2 * (math.log(ratio / 0.625) / math.log(4.0));
+    }
+    final clamped = gain.clamp(-10.0, 12.0).toDouble();
+    return (clamped * 10.0).round() / 10.0;
+  }
+
   factory BandRfConfig.preset(PropagationBand band) {
     return switch (band) {
       PropagationBand.m6 => BandRfConfig(
           freqMhz: 50.62,
           txPowerWatts: 25.0,
-          txHeightM: 10.0,
-          rxHeightM: 2.0,
-          txGainDbi: 2.15,
+          antennaLengthCm: 141.0,
+          txHeightM: 5.0,
+          rxHeightM: 1.5,
+          txGainDbi: 0.0,
           rxGainDbi: 0.0,
-          cableLossDb: 1.0,
-          rxSensitivityDbm: -120.0,
+          cableLossDb: 0.8,
+          rxSensitivityDbm: -116.0,
           noiseEnv: NoiseEnvironment.suburban,
         ),
       PropagationBand.m2 => BandRfConfig(
           freqMhz: 144.64,
           txPowerWatts: 5.0,
-          txHeightM: 10.0,
-          rxHeightM: 2.0,
-          txGainDbi: 3.0,
+          antennaLengthCm: 49.0,
+          txHeightM: 3.0,
+          rxHeightM: 1.5,
+          txGainDbi: 0.0,
           rxGainDbi: 0.0,
           cableLossDb: 1.5,
-          rxSensitivityDbm: -120.0,
+          rxSensitivityDbm: -116.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.m125 => BandRfConfig(
+          freqMhz: 223.50,
+          txPowerWatts: 5.0,
+          antennaLengthCm: 32.0,
+          txHeightM: 3.0,
+          rxHeightM: 1.5,
+          txGainDbi: 0.0,
+          rxGainDbi: 0.0,
+          cableLossDb: 2.0,
+          rxSensitivityDbm: -116.0,
           noiseEnv: NoiseEnvironment.suburban,
         ),
       PropagationBand.cm70 => BandRfConfig(
           freqMhz: 431.04,
           txPowerWatts: 5.0,
-          txHeightM: 10.0,
-          rxHeightM: 2.0,
-          txGainDbi: 5.0,
+          antennaLengthCm: 35.0,
+          txHeightM: 3.0,
+          rxHeightM: 1.5,
+          txGainDbi: 2.2,
           rxGainDbi: 0.0,
           cableLossDb: 2.5,
+          rxSensitivityDbm: -116.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.cm33 => BandRfConfig(
+          freqMhz: 915.00,
+          txPowerWatts: 1.0,
+          antennaLengthCm: 16.5,
+          txHeightM: 3.0,
+          rxHeightM: 1.5,
+          txGainDbi: 2.2,
+          rxGainDbi: 0.0,
+          cableLossDb: 3.0,
           rxSensitivityDbm: -120.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.cm23 => BandRfConfig(
+          freqMhz: 1294.00,
+          txPowerWatts: 10.0,
+          antennaLengthCm: 11.5,
+          txHeightM: 5.0,
+          rxHeightM: 1.5,
+          txGainDbi: 2.2,
+          rxGainDbi: 0.0,
+          cableLossDb: 4.0,
+          rxSensitivityDbm: -115.0,
+          noiseEnv: NoiseEnvironment.suburban,
+        ),
+      PropagationBand.cm13 => BandRfConfig(
+          freqMhz: 2400.00,
+          txPowerWatts: 1.0,
+          antennaLengthCm: 12.5,
+          txHeightM: 5.0,
+          rxHeightM: 1.5,
+          txGainDbi: 4.3,
+          rxGainDbi: 0.0,
+          cableLossDb: 5.0,
+          rxSensitivityDbm: -112.0,
           noiseEnv: NoiseEnvironment.suburban,
         ),
       PropagationBand.hf80_40 ||
@@ -212,6 +311,7 @@ class BandRfConfig {
 
   final double freqMhz;
   final double txPowerWatts;
+  final double antennaLengthCm;
   final double txHeightM;
   final double rxHeightM;
   final double txGainDbi;
@@ -241,6 +341,7 @@ class BandRfConfig {
   BandRfConfig copyWith({
     double? freqMhz,
     double? txPowerWatts,
+    double? antennaLengthCm,
     double? txHeightM,
     double? rxHeightM,
     double? txGainDbi,
@@ -252,6 +353,7 @@ class BandRfConfig {
     return BandRfConfig(
       freqMhz: freqMhz ?? this.freqMhz,
       txPowerWatts: txPowerWatts ?? this.txPowerWatts,
+      antennaLengthCm: antennaLengthCm ?? this.antennaLengthCm,
       txHeightM: txHeightM ?? this.txHeightM,
       rxHeightM: rxHeightM ?? this.rxHeightM,
       txGainDbi: txGainDbi ?? this.txGainDbi,
@@ -265,6 +367,7 @@ class BandRfConfig {
   Map<String, Object> toJson() => {
         'freqMhz': freqMhz,
         'txPowerWatts': txPowerWatts,
+        'antennaLengthCm': antennaLengthCm,
         'txHeightM': txHeightM,
         'rxHeightM': rxHeightM,
         'txGainDbi': txGainDbi,
@@ -275,9 +378,13 @@ class BandRfConfig {
       };
 
   static BandRfConfig fromJson(Map<String, dynamic> map) {
+    final freq = (map['freqMhz'] as num).toDouble();
+    final rawLen = map['antennaLengthCm'] as num?;
     return BandRfConfig(
-      freqMhz: (map['freqMhz'] as num).toDouble(),
+      freqMhz: freq,
       txPowerWatts: (map['txPowerWatts'] as num).toDouble(),
+      antennaLengthCm:
+          rawLen != null ? rawLen.toDouble() : quarterWaveCm(freq),
       txHeightM: (map['txHeightM'] as num).toDouble(),
       rxHeightM: (map['rxHeightM'] as num).toDouble(),
       txGainDbi: (map['txGainDbi'] as num).toDouble(),
@@ -294,6 +401,7 @@ class BandRfConfig {
       other is BandRfConfig &&
           other.freqMhz == freqMhz &&
           other.txPowerWatts == txPowerWatts &&
+          other.antennaLengthCm == antennaLengthCm &&
           other.txHeightM == txHeightM &&
           other.rxHeightM == rxHeightM &&
           other.txGainDbi == txGainDbi &&
@@ -306,6 +414,7 @@ class BandRfConfig {
   int get hashCode => Object.hash(
         freqMhz,
         txPowerWatts,
+        antennaLengthCm,
         txHeightM,
         rxHeightM,
         txGainDbi,
@@ -331,6 +440,7 @@ class PropagationOverlayConfig {
     required this.timePercent,
     required this.locationPercent,
     required this.demUrlTemplate,
+    this.stationElevationOverrideM,
   }) {
     if (activeVhfBand.isHf) {
       throw ArgumentError.value(activeVhfBand, 'activeVhfBand', 'must be VHF/UHF');
@@ -372,6 +482,14 @@ class PropagationOverlayConfig {
     if (demUrlTemplate.isEmpty) {
       throw ArgumentError.value(demUrlTemplate, 'demUrlTemplate', 'non-empty');
     }
+    final elev = stationElevationOverrideM;
+    if (elev != null && (!elev.isFinite || elev < -430.0 || elev > 12000.0)) {
+      throw RangeError.value(
+        elev,
+        'stationElevationOverrideM',
+        'must be in [-430, 12000] m',
+      );
+    }
   }
 
   static const String defaultDemUrlTemplate =
@@ -398,10 +516,11 @@ class PropagationOverlayConfig {
       perBandConfigs: {
         for (final b in PropagationBand.vhfUhfBands) b: BandRfConfig.preset(b),
       },
-      radiusKm: 120.0,
+      radiusKm: 80.0,
       timePercent: 50.0,
-      locationPercent: 50.0,
+      locationPercent: 70.0,
       demUrlTemplate: defaultDemUrlTemplate,
+      stationElevationOverrideM: null,
     );
   }
 
@@ -418,6 +537,7 @@ class PropagationOverlayConfig {
   final double timePercent;
   final double locationPercent;
   final String demUrlTemplate;
+  final double? stationElevationOverrideM;
 
   bool get anyEnabled => vhfEnabled || hfEnabled;
 
@@ -437,6 +557,8 @@ class PropagationOverlayConfig {
     double? timePercent,
     double? locationPercent,
     String? demUrlTemplate,
+    double? stationElevationOverrideM,
+    bool clearStationElevationOverride = false,
   }) {
     return PropagationOverlayConfig(
       vhfEnabled: vhfEnabled ?? this.vhfEnabled,
@@ -452,6 +574,9 @@ class PropagationOverlayConfig {
       timePercent: timePercent ?? this.timePercent,
       locationPercent: locationPercent ?? this.locationPercent,
       demUrlTemplate: demUrlTemplate ?? this.demUrlTemplate,
+      stationElevationOverrideM: clearStationElevationOverride
+          ? null
+          : (stationElevationOverrideM ?? this.stationElevationOverrideM),
     );
   }
 
@@ -461,7 +586,7 @@ class PropagationOverlayConfig {
     return copyWith(perBandConfigs: next);
   }
 
-  Map<String, Object> toJson() => {
+  Map<String, Object?> toJson() => {
         'vhfEnabled': vhfEnabled,
         'hfEnabled': hfEnabled,
         'activeVhfBand': activeVhfBand.wireName,
@@ -478,6 +603,8 @@ class PropagationOverlayConfig {
         'timePercent': timePercent,
         'locationPercent': locationPercent,
         'demUrlTemplate': demUrlTemplate,
+        if (stationElevationOverrideM != null)
+          'stationElevationOverrideM': stationElevationOverrideM,
       };
 
   static PropagationOverlayConfig fromJson(Map<String, dynamic> map) {
@@ -492,6 +619,10 @@ class PropagationOverlayConfig {
         entry.value as Map<String, dynamic>,
       );
     }
+    for (final band in PropagationBand.vhfUhfBands) {
+      perBand.putIfAbsent(band, () => BandRfConfig.preset(band));
+    }
+    final rawElev = map['stationElevationOverrideM'] as num?;
     return PropagationOverlayConfig(
       vhfEnabled: map['vhfEnabled'] as bool,
       hfEnabled: map['hfEnabled'] as bool,
@@ -506,6 +637,7 @@ class PropagationOverlayConfig {
       timePercent: (map['timePercent'] as num).toDouble(),
       locationPercent: (map['locationPercent'] as num).toDouble(),
       demUrlTemplate: map['demUrlTemplate'] as String,
+      stationElevationOverrideM: rawElev?.toDouble(),
     );
   }
 }

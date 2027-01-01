@@ -20,6 +20,7 @@ void main() {
       final grid = PathLossGrid(
         originLat: 39.9,
         originLng: 116.4,
+        originElevationM: 45.0,
         bounds: GeoBounds(south: 39.8, north: 40.0, west: 116.3, east: 116.5),
         cols: 2,
         rows: 2,
@@ -27,6 +28,7 @@ void main() {
         txHeightM: 10.0,
         rxHeightM: 2.0,
         radiusKm: 10.0,
+        noiseEnv: NoiseEnvironment.quietRural,
         atmosphere: AtmosphereProfile.standard(DateTime.utc(2027, 1, 1)),
         lossDb: Float32List.fromList([
           25.0 - effSens,

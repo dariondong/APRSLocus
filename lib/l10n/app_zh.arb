@@ -6294,5 +6294,10 @@
   "propInspectReqTx": "需对端",
   "propApply": "应用",
   "propInvalidRange": "数值超出范围",
-  "propInvalidTiers": "档位须严格递增"
+  "propInvalidTiers": "档位须严格递增",
+  "propAntennaLength": "天线长度 (cm)",
+  "propStationElevation": "所处海拔 (m)",
+  "propAuto": "自动",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "高程"
 }

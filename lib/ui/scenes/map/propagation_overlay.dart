@@ -104,7 +104,7 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     try {
       final paint = Paint()
         ..shader = shader
-        ..filterQuality = FilterQuality.low
+        ..filterQuality = FilterQuality.medium
         ..isAntiAlias = true;
       canvas.drawVertices(vertices, BlendMode.srcOver, paint);
     } finally {

@@ -4,8 +4,10 @@ import 'package:aprslocus/model/propagation_overlay_settings.dart';
 
 void main() {
   group('PropagationOverlayConfig', () {
-    test('defaults round-trip through JSON', () {
-      final cfg = PropagationOverlayConfig.defaults();
+    test('defaults round-trip through JSON with all 7 VHF/UHF/SHF bands', () {
+      final cfg = PropagationOverlayConfig.defaults().copyWith(
+        stationElevationOverrideM: 128.5,
+      );
       final decoded = PropagationOverlayConfig.fromJson(cfg.toJson());
       expect(decoded.vhfEnabled, cfg.vhfEnabled);
       expect(decoded.hfEnabled, cfg.hfEnabled);
@@ -16,7 +18,20 @@ void main() {
       expect(decoded.palette, cfg.palette);
       expect(decoded.rxTiers, cfg.rxTiers);
       expect(decoded.radiusKm, cfg.radiusKm);
+      expect(decoded.stationElevationOverrideM, 128.5);
       expect(decoded.activeBandConfig, cfg.activeBandConfig);
+      for (final b in PropagationBand.vhfUhfBands) {
+        expect(decoded.perBandConfigs.containsKey(b), isTrue);
+      }
+    });
+
+    test('estimates realistic gain from antenna length', () {
+      final shortWhip = BandRfConfig.estimateGainDbiFromLength(15.0, 144.64);
+      final quarterWave = BandRfConfig.estimateGainDbiFromLength(49.0, 144.64);
+      final fiveEighths = BandRfConfig.estimateGainDbiFromLength(130.0, 144.64);
+      expect(shortWhip, lessThan(-5.0));
+      expect(quarterWave, closeTo(0.0, 0.3));
+      expect(fiveEighths, greaterThan(2.5));
     });
 
     test('rejects non-ascending rxTiers', () {
@@ -32,11 +47,12 @@ void main() {
       );
     });
 
-    test('rejects invalid power and frequency', () {
+    test('rejects invalid power, frequency, and antenna length', () {
       final preset = BandRfConfig.preset(PropagationBand.m2);
       expect(() => preset.copyWith(txPowerWatts: 0.0), throwsRangeError);
       expect(() => preset.copyWith(txPowerWatts: 2500.0), throwsRangeError);
       expect(() => preset.copyWith(freqMhz: 10.0), throwsRangeError);
+      expect(() => preset.copyWith(antennaLengthCm: 0.1), throwsRangeError);
     });
 
     test('ITU-R P.372-17 noise degrades effective RX sensitivity in urban 2m', () {

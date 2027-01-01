@@ -112,18 +112,18 @@ class PathLossColormap {
     final colors = _rgbFor(palette);
     final fillAlpha = (opacity * 255.0).round().clamp(20, 230);
     final borderAlpha = ((opacity + 0.35) * 255.0).round().clamp(80, 255);
+    final effectiveSens = rf.effectiveRxSensitivityDbm;
 
     if (mode == PropagationMode.tx) {
       final eirpPlusRx =
           rf.txPowerDbm + rf.txGainDbi + rf.rxGainDbi - rf.cableLossDb;
-      final rxThresh = rf.rxSensitivityDbm;
       for (var i = 0; i < n; i++) {
         final lb = loss[i];
         if (!lb.isFinite) {
           tierIndex[i] = -1;
           continue;
         }
-        final margin = (eirpPlusRx - lb) - rxThresh;
+        final margin = (eirpPlusRx - lb) - effectiveSens;
         if (margin >= txMarginThresholdsDb[0]) {
           tierIndex[i] = 0;
         } else if (margin >= txMarginThresholdsDb[1]) {
@@ -137,7 +137,6 @@ class PathLossColormap {
         }
       }
     } else {
-      final localEffSens = rf.effectiveRxSensitivityDbm;
       final rxGainNet = rf.txGainDbi + rf.rxGainDbi - rf.cableLossDb;
       final tierDbm = Float64List(rxTiers.length);
       for (var t = 0; t < rxTiers.length; t++) {
@@ -149,7 +148,7 @@ class PathLossColormap {
           tierIndex[i] = -1;
           continue;
         }
-        final reqDbm = localEffSens + lb - rxGainNet;
+        final reqDbm = effectiveSens + lb - rxGainNet;
         var assigned = -1;
         for (var t = 0; t < tierDbm.length; t++) {
           if (reqDbm <= tierDbm[t]) {
@@ -204,8 +203,9 @@ class PathLossColormap {
 
     final gainNet = rf.txGainDbi + rf.rxGainDbi - rf.cableLossDb;
     final predictedRxDbm = rf.txPowerDbm + gainNet - lb;
-    final txMarginDb = predictedRxDbm - rf.rxSensitivityDbm;
-    final reqDbm = rf.effectiveRxSensitivityDbm + lb - gainNet;
+    final effectiveSens = rf.effectiveRxSensitivityDbm;
+    final txMarginDb = predictedRxDbm - effectiveSens;
+    final reqDbm = effectiveSens + lb - gainNet;
     final reqWatts = math.pow(10.0, (reqDbm - 30.0) / 10.0).toDouble();
 
     return PointPropagationReadout(

@@ -5545,5 +5545,10 @@
   "propInspectReqTx": "TX perlu",
   "propApply": "Terapkan",
   "propInvalidRange": "Di luar rentang",
-  "propInvalidTiers": "Tingkat harus naik"
+  "propInvalidTiers": "Tingkat harus naik",
+  "propAntennaLength": "Panjang antena (cm)",
+  "propStationElevation": "Elevasi stasiun (m)",
+  "propAuto": "Otomatis",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM"
 }

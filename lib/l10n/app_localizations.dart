@@ -22909,6 +22909,36 @@ abstract class AppLocalizations {
   /// **'应用'**
   String get propApply;
 
+  /// No description provided for @propAntennaLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Antenna length (cm)'**
+  String get propAntennaLength;
+
+  /// No description provided for @propStationElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Station elevation (m ASL)'**
+  String get propStationElevation;
+
+  /// No description provided for @propAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get propAuto;
+
+  /// No description provided for @propElevSourceGps.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS'**
+  String get propElevSourceGps;
+
+  /// No description provided for @propElevSourceDem.
+  ///
+  /// In en, this message translates to:
+  /// **'DEM'**
+  String get propElevSourceDem;
+
   /// No description provided for @propInvalidRange.
   ///
   /// In zh, this message translates to:

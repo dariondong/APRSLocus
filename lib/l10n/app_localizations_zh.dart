@@ -12416,6 +12416,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get propApply => "应用";
+  @override
+  String get propAntennaLength => '天线长度 (cm)';
+  @override
+  String get propStationElevation => '所处海拔 (m)';
+  @override
+  String get propAuto => '自动';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => '高程';
 
   @override
   String get propInvalidRange => "数值超出范围";
@@ -24862,6 +24872,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get propApply => "套用";
+  @override
+  String get propAntennaLength => '天線長度 (cm)';
+  @override
+  String get propStationElevation => '所在海拔 (m)';
+  @override
+  String get propAuto => '自動';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => '高程';
 
   @override
   String get propInvalidRange => "數值超出範圍";

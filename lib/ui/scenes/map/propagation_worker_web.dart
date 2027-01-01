@@ -1,5 +1,6 @@
 import '../../../domain/radio/path_loss_engine.dart';
 import '../../../domain/radio/path_loss_grid.dart';
+import '../../../model/propagation_overlay_settings.dart';
 
 Future<PathLossGrid> computePathLossGridAsync({
   required double originLat,
@@ -12,9 +13,11 @@ Future<PathLossGrid> computePathLossGridAsync({
   required AtmosphereProfile atmosphere,
   required double timePercent,
   required double locationPercent,
-  int gridSize = 180,
-  int azimuthCount = 180,
-  int radialSteps = 90,
+  NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
+  double? originElevationOverrideM,
+  int gridSize = 360,
+  int azimuthCount = 360,
+  int radialSteps = 160,
 }) async {
   return PathLossEngine.computePathLossGrid(
     originLat: originLat,
@@ -27,6 +30,8 @@ Future<PathLossGrid> computePathLossGridAsync({
     atmosphere: atmosphere,
     timePercent: timePercent,
     locationPercent: locationPercent,
+    noiseEnv: noiseEnv,
+    originElevationOverrideM: originElevationOverrideM,
     gridSize: gridSize,
     azimuthCount: azimuthCount,
     radialSteps: radialSteps,

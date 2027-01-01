@@ -5545,5 +5545,10 @@
   "propInspectReqTx": "必要TX",
   "propApply": "適用",
   "propInvalidRange": "範囲外の値",
-  "propInvalidTiers": "区分は昇順が必要"
+  "propInvalidTiers": "区分は昇順が必要",
+  "propAntennaLength": "アンテナ長 (cm)",
+  "propStationElevation": "設置標高 (m)",
+  "propAuto": "自動",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM"
 }

@@ -12612,6 +12612,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get propApply => "適用";
+  @override
+  String get propAntennaLength => 'アンテナ長 (cm)';
+  @override
+  String get propStationElevation => '設置標高 (m)';
+  @override
+  String get propAuto => '自動';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => 'DEM';
 
   @override
   String get propInvalidRange => "範囲外の値";

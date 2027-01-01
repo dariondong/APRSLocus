@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import '../../../domain/radio/path_loss_engine.dart';
 import '../../../domain/radio/path_loss_grid.dart';
+import '../../../model/propagation_overlay_settings.dart';
 
 Future<PathLossGrid> computePathLossGridAsync({
   required double originLat,
@@ -14,9 +15,11 @@ Future<PathLossGrid> computePathLossGridAsync({
   required AtmosphereProfile atmosphere,
   required double timePercent,
   required double locationPercent,
-  int gridSize = 180,
-  int azimuthCount = 180,
-  int radialSteps = 90,
+  NoiseEnvironment noiseEnv = NoiseEnvironment.suburban,
+  double? originElevationOverrideM,
+  int gridSize = 360,
+  int azimuthCount = 360,
+  int radialSteps = 160,
 }) async {
   final demTransfer = TransferableTypedData.fromList([dem.elevationsM]);
   final demSouth = dem.bounds.south;
@@ -30,6 +33,7 @@ Future<PathLossGrid> computePathLossGridAsync({
   final dn = atmosphere.refractivityGradientDn;
   final hasInversion = atmosphere.hasInversion;
   final isStandardFallback = atmosphere.isStandardFallback;
+  final noiseWire = noiseEnv.wireName;
 
   final result = await Isolate.run(() {
     final demBytes = demTransfer.materialize();
@@ -52,6 +56,7 @@ Future<PathLossGrid> computePathLossGridAsync({
       hasInversion: hasInversion,
       isStandardFallback: isStandardFallback,
     );
+    final localNoise = NoiseEnvironment.fromWireName(noiseWire);
     final grid = PathLossEngine.computePathLossGrid(
       originLat: originLat,
       originLng: originLng,
@@ -63,6 +68,8 @@ Future<PathLossGrid> computePathLossGridAsync({
       atmosphere: localAtmo,
       timePercent: timePercent,
       locationPercent: locationPercent,
+      noiseEnv: localNoise,
+      originElevationOverrideM: originElevationOverrideM,
       gridSize: gridSize,
       azimuthCount: azimuthCount,
       radialSteps: radialSteps,
@@ -72,6 +79,7 @@ Future<PathLossGrid> computePathLossGridAsync({
       north: grid.bounds.north,
       west: grid.bounds.west,
       east: grid.bounds.east,
+      originElevationM: grid.originElevationM,
       cols: grid.cols,
       rows: grid.rows,
       lossTransfer: TransferableTypedData.fromList([grid.lossDb]),
@@ -83,6 +91,7 @@ Future<PathLossGrid> computePathLossGridAsync({
   return PathLossGrid(
     originLat: originLat,
     originLng: originLng,
+    originElevationM: result.originElevationM,
     bounds: GeoBounds(
       south: result.south,
       north: result.north,
@@ -95,6 +104,7 @@ Future<PathLossGrid> computePathLossGridAsync({
     txHeightM: txHeightM,
     rxHeightM: rxHeightM,
     radiusKm: radiusKm,
+    noiseEnv: noiseEnv,
     atmosphere: atmosphere,
     lossDb: lossDb,
   );

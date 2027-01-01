@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../model/propagation_overlay_settings.dart';
+
 class GeoBounds {
   GeoBounds({
     required this.south,
@@ -156,6 +158,7 @@ class PathLossGrid {
   PathLossGrid({
     required this.originLat,
     required this.originLng,
+    required this.originElevationM,
     required this.bounds,
     required this.cols,
     required this.rows,
@@ -163,6 +166,7 @@ class PathLossGrid {
     required this.txHeightM,
     required this.rxHeightM,
     required this.radiusKm,
+    required this.noiseEnv,
     required this.atmosphere,
     required this.lossDb,
   }) {
@@ -178,6 +182,7 @@ class PathLossGrid {
 
   final double originLat;
   final double originLng;
+  final double originElevationM;
   final GeoBounds bounds;
   final int cols;
   final int rows;
@@ -185,6 +190,7 @@ class PathLossGrid {
   final double txHeightM;
   final double rxHeightM;
   final double radiusKm;
+  final NoiseEnvironment noiseEnv;
   final AtmosphereProfile atmosphere;
   final Float32List lossDb;
 
