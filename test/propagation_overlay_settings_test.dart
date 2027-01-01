@@ -57,10 +57,10 @@ void main() {
       );
       expect(hfCustom.freqMhz, 7.05);
       final wideCfg = PropagationOverlayConfig.defaults().copyWith(
-        radiusKm: 500.0,
+        radiusKm: 15000.0,
         stationElevationOverrideM: 3650.0,
       );
-      expect(wideCfg.radiusKm, 500.0);
+      expect(wideCfg.radiusKm, 15000.0);
 
       expect(() => preset.copyWith(txPowerWatts: 0.0), throwsRangeError);
       expect(() => preset.copyWith(txPowerWatts: 200000.0), throwsRangeError);
@@ -77,6 +77,22 @@ void main() {
         urban.effectiveRxSensitivityDbm,
         greaterThan(quiet.effectiveRxSensitivityDbm + 5.0),
       );
+    });
+
+    test('lists 3M/7M/14M/21M/29M HF bands and decodes legacy wire names', () {
+      expect(
+        PropagationBand.hfBands.map((b) => b.label).toList(),
+        ['3M', '7M', '14M', '21M', '29M'],
+      );
+      expect(PropagationBand.hf3m.forecastBandName, '80m-40m');
+      expect(PropagationBand.hf7m.forecastBandName, '80m-40m');
+      expect(PropagationBand.hf14m.forecastBandName, '30m-20m');
+      expect(PropagationBand.hf21m.forecastBandName, '17m-15m');
+      expect(PropagationBand.hf29m.forecastBandName, '12m-10m');
+      expect(PropagationBand.fromWireName('80m-40m'), PropagationBand.hf7m);
+      expect(PropagationBand.fromWireName('30m-20m'), PropagationBand.hf14m);
+      expect(PropagationBand.fromWireName('17m-15m'), PropagationBand.hf21m);
+      expect(PropagationBand.fromWireName('12m-10m'), PropagationBand.hf29m);
     });
   });
 }

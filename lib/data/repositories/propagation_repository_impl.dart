@@ -415,14 +415,13 @@ class PropagationRepositoryImpl extends ChangeNotifier
   }
 
   static int _chooseDemZoom(GeoBounds bounds) {
-    final span = math.max(bounds.latSpan, bounds.lngSpan);
-    if (span <= 0.6) return 11;
-    if (span <= 1.5) return 10;
-    if (span <= 3.2) return 9;
-    if (span <= 6.5) return 8;
-    if (span <= 14.0) return 7;
-    if (span <= 28.0) return 6;
-    return 5;
+    for (var z = 11; z >= 1; z--) {
+      final n = 1 << z;
+      final xCount = _lngToTileX(bounds.east, n) - _lngToTileX(bounds.west, n) + 1;
+      final yCount = _latToTileY(bounds.south, n) - _latToTileY(bounds.north, n) + 1;
+      if (xCount * yCount <= 36) return z;
+    }
+    return 1;
   }
 
   static double _lngToTileXFloat(double lng, int n) =>

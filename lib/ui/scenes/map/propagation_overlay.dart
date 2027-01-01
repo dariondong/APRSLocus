@@ -7,9 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/radio/path_loss_colormap.dart';
 import '../../../domain/radio/path_loss_grid.dart';
 import '../../../domain/radio/propagation_forecast.dart';
-import '../../../model/hf_state.dart';
 import '../../../utils/map_math.dart' show MapType;
-import '../../presentation/hf_presentation.dart';
 import '../../theme/theme.dart';
 import 'map_viewport.dart';
 
@@ -246,7 +244,7 @@ class HfGraylineOverlayPainter extends CustomPainter {
     required this.atUtc,
     required this.viewport,
     required this.mapType,
-    required this.opacity,
+    required this.theme,
     super.repaint,
   });
 
@@ -254,10 +252,10 @@ class HfGraylineOverlayPainter extends CustomPainter {
   final DateTime atUtc;
   final MapViewportController viewport;
   final MapType mapType;
-  final double opacity;
+  final PropagationVisualTheme theme;
 
-  static const int _cols = 48;
-  static const int _rows = 24;
+  static const int _cols = 72;
+  static const int _rows = 36;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -292,15 +290,20 @@ class HfGraylineOverlayPainter extends CustomPainter {
 
     final latStep = (north - south) / _rows;
     final lngStep = (east - west) / _cols;
-    final qualityPaint = Paint()..isAntiAlias = false;
+    final probPaint = Paint()
+      ..isAntiAlias = false
+      ..blendMode = switch (theme.blendMode) {
+        PropagationBlendMode.multiply => BlendMode.multiply,
+        PropagationBlendMode.screen => BlendMode.screen,
+        PropagationBlendMode.srcOver => BlendMode.srcOver,
+      };
     final nightPaint = Paint()
       ..isAntiAlias = false
-      ..color = C.indigo.withValues(alpha: (opacity * 0.30).clamp(0.05, 0.25));
+      ..color = C.indigo.withValues(alpha: 0.08);
     final graylinePaint = Paint()
       ..isAntiAlias = false
-      ..color = C.orange.withValues(alpha: (opacity * 0.55).clamp(0.10, 0.38));
+      ..color = C.orange.withValues(alpha: 0.14);
 
-    final hasData = forecast.hasData;
     for (var r = 0; r < _rows; r++) {
       final lat0 = south + r * latStep;
       final lat1 = lat0 + latStep;
@@ -310,8 +313,8 @@ class HfGraylineOverlayPainter extends CustomPainter {
         final lng1 = lng0 + lngStep;
         final lngMid = _wrapLng((lng0 + lng1) * 0.5);
         final sample = forecast.sample(latMid, lngMid, atUtc);
-        final q = hasData ? sample.quality : HfQuality.unknown;
-        if (q == HfQuality.unknown && !sample.night && !sample.grayline) {
+        final prob = sample.reachability;
+        if (prob < 0.14 && !sample.night && !sample.grayline) {
           continue;
         }
         final p00 = transform.latLngToScreen(lat0, lng0);
@@ -324,23 +327,43 @@ class HfGraylineOverlayPainter extends CustomPainter {
           ..lineTo(p11.dx, p11.dy)
           ..lineTo(p10.dx, p10.dy)
           ..close();
-        if (q != HfQuality.unknown) {
-          final factor = switch (q) {
-            HfQuality.good => 0.45,
-            HfQuality.fair => 0.36,
-            HfQuality.poor => 0.28,
-            HfQuality.closed => 0.20,
-            HfQuality.unknown => 0.0,
-          };
-          qualityPaint.color = hfQualityColor(q).withValues(
-            alpha: (opacity * factor).clamp(0.04, 0.32),
+        if (prob >= 0.14) {
+          final tierIdx = _probabilityTierIndex(prob);
+          final style = theme.tierAt(tierIdx);
+          probPaint.color = Color(style.fillArgb).withValues(
+            alpha: (style.fillAlpha * 0.92).clamp(0.06, 0.34),
           );
-          canvas.drawPath(path, qualityPaint);
+          canvas.drawPath(path, probPaint);
         }
         if (sample.night) canvas.drawPath(path, nightPaint);
         if (sample.grayline) canvas.drawPath(path, graylinePaint);
       }
     }
+
+    if (forecast.hasOrigin) {
+      final center = transform.latLngToScreen(
+        forecast.originLat!,
+        forecast.originLng!,
+      );
+      canvas.drawCircle(
+        center,
+        6.5,
+        Paint()..color = Color(theme.originRingArgb),
+      );
+      canvas.drawCircle(
+        center,
+        4.2,
+        Paint()..color = Color(theme.originCoreArgb),
+      );
+    }
+  }
+
+  static int _probabilityTierIndex(double prob) {
+    if (prob >= 0.78) return 0;
+    if (prob >= 0.60) return 1;
+    if (prob >= 0.42) return 2;
+    if (prob >= 0.26) return 3;
+    return 4;
   }
 
   static double _wrapLng(double lng) {
@@ -352,8 +375,11 @@ class HfGraylineOverlayPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant HfGraylineOverlayPainter old) =>
       old.forecast.bandName != forecast.bandName ||
+      old.forecast.freqMhz != forecast.freqMhz ||
+      old.forecast.originLat != forecast.originLat ||
+      old.forecast.originLng != forecast.originLng ||
       !identical(old.forecast.hf, forecast.hf) ||
       old.atUtc != atUtc ||
-      old.opacity != opacity ||
+      old.theme.id != theme.id ||
       old.mapType != mapType;
 }

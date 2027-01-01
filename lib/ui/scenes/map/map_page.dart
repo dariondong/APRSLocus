@@ -1241,12 +1241,15 @@ class _MapPageViewState extends State<_MapPageView>
                       painter: HfGraylineOverlayPainter(
                         forecast: PropagationForecast(
                           hf: ctrl.hfNow,
-                          bandName: cfg.activeHfBand.wireName,
+                          bandName: cfg.activeHfBand.forecastBandName,
+                          freqMhz: cfg.activeHfBand.defaultFreqMhz,
+                          originLat: ctrl.originLat,
+                          originLng: ctrl.originLng,
                         ),
                         atUtc: ctrl.selectedTimeUtc,
                         viewport: _viewport,
                         mapType: _currentMapType,
-                        opacity: cfg.opacity,
+                        theme: vhfTheme,
                         repaint: _propRepaint,
                       ),
                     ),

@@ -62,7 +62,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
       blurSigma: C.chipBlur,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: 196,
+          maxWidth: cfg.hfEnabled ? 216 : 196,
           maxHeight: math.max(96.0, widget.maxHeight),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -124,7 +124,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
                   ],
                 ),
                 const SizedBox(height: 5),
-                _buildHfRows(s),
+                _buildHfRows(s, ctrl, cfg),
               ],
             ],
           ),
@@ -309,7 +309,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
                 height: 12,
                 decoration: BoxDecoration(
                   color: Color(tier.argb).withValues(
-                    alpha: tier.fillAlpha.clamp(0.35, 0.90),
+                    alpha: (tier.fillAlpha * 2.2).clamp(0.18, 0.85),
                   ),
                   borderRadius: BorderRadius.circular(3),
                   border: Border.all(
@@ -388,34 +388,137 @@ class _PropagationLegendState extends State<PropagationLegend> {
     );
   }
 
-  Widget _buildHfRows(S s) {
+  Widget _buildHfRows(
+    S s,
+    PropagationController ctrl,
+    PropagationOverlayConfig cfg,
+  ) {
+    final hf = ctrl.hfNow;
     final items = <(Color, String)>[
       (hfQualityColor(HfQuality.good), s.hfQGood),
       (hfQualityColor(HfQuality.fair), s.hfQFair),
       (hfQualityColor(HfQuality.poor), s.hfQPoor),
       (C.orange, s.propagationGrayline),
     ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (color, label) in items)
-          Row(
-            mainAxisSize: MainAxisSize.min,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 3),
+          child: Row(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(2),
-                  border: Border.all(color: color, width: 1),
-                ),
+              SizedBox(
+                width: 34,
+                child: Text(s.hfBand, style: ts(10, c: C.slate)),
               ),
-              const SizedBox(width: 4),
-              Text(label, style: ts(11, c: C.ink)),
+              Expanded(
+                child: Text(s.hfDay, style: ts(10, c: C.slate)),
+              ),
+              Expanded(
+                child: Text(s.hfNight, style: ts(10, c: C.slate)),
+              ),
             ],
           ),
+        ),
+        for (final band in PropagationBand.hfBands)
+          _buildHfBandRow(
+            s,
+            ctrl,
+            cfg,
+            band,
+            hf?.band(band.forecastBandName),
+          ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final (color, label) in items)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(2),
+                      border: Border.all(color: color, width: 1),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(label, style: ts(11, c: C.ink)),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHfBandRow(
+    S s,
+    PropagationController ctrl,
+    PropagationOverlayConfig cfg,
+    PropagationBand band,
+    HfBand? data,
+  ) {
+    final active = cfg.activeHfBand == band;
+    final dayQ = hfQualityOf(data?.day ?? '');
+    final nightQ = hfQualityOf(data?.night ?? '');
+    return GestureDetector(
+      onTap: () => ctrl.updateConfig(cfg.copyWith(activeHfBand: band)),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+        decoration: BoxDecoration(
+          color: active ? C.blueBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 34,
+              child: Text(
+                band.label,
+                style: ts(
+                  11,
+                  w: active ? FontWeight.w700 : FontWeight.w600,
+                  c: active ? C.blue : C.ink,
+                ),
+              ),
+            ),
+            Expanded(child: _hfQualityCell(dayQ, s)),
+            Expanded(child: _hfQualityCell(nightQ, s)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _hfQualityCell(HfQuality q, S s) {
+    final color = hfQualityColor(q);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            hfQualityLabel(q, s),
+            style: ts(10, w: FontWeight.w600, c: C.ink),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

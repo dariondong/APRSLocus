@@ -231,7 +231,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
 
   void _applyRadius(double km) {
     _commitDebounce?.cancel();
-    final clamped = km.clamp(1.0, 2000.0).toDouble();
+    final clamped = km < 1.0 ? 1.0 : km;
     setState(() {
       _validationError = null;
       _radiusCtrl.text = _fmtNum(clamped);
@@ -309,7 +309,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
         antLen < 0.1 ||
         antLen > 100000.0 ||
         radius < 1.0 ||
-        radius > 2000.0 ||
+        !radius.isFinite ||
         txH < 0.0 ||
         txH > 50000.0 ||
         rxH < 0.0 ||
@@ -614,7 +614,7 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                 onChanged: (_) => _scheduleCommit(s),
                 onSubmitted: () {
                   final v = double.tryParse(_radiusCtrl.text.trim());
-                  if (v != null && v >= 1.0 && v <= 2000.0) {
+                  if (v != null && v.isFinite && v >= 1.0) {
                     _applyRadius(v);
                   } else {
                     setState(() => _validationError = s.propInvalidRange);

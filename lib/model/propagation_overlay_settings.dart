@@ -25,22 +25,27 @@ enum PropagationBand {
   cm33('33cm', '33cm', 915.00, false),
   cm23('23cm', '23cm', 1294.00, false),
   cm13('13cm', '13cm', 2400.00, false),
-  hf80_40('80m-40m', '80m/40m', 7.05, true),
-  hf30_20('30m-20m', '30m/20m', 10.1476, true),
-  hf17_15('17m-15m', '17m/15m', 18.10, true),
-  hf12_10('12m-10m', '12m/10m', 28.12, true);
+  hf3m('80m', '3M', 3.50, true, hamqslBand: '80m-40m'),
+  hf7m('40m', '7M', 7.05, true, hamqslBand: '80m-40m'),
+  hf14m('20m', '14M', 14.10, true, hamqslBand: '30m-20m'),
+  hf21m('15m', '21M', 21.10, true, hamqslBand: '17m-15m'),
+  hf29m('10m', '29M', 29.60, true, hamqslBand: '12m-10m');
 
   const PropagationBand(
     this.wireName,
     this.label,
     this.defaultFreqMhz,
-    this.isHf,
-  );
+    this.isHf, {
+    this.hamqslBand,
+  });
 
   final String wireName;
   final String label;
   final double defaultFreqMhz;
   final bool isHf;
+  final String? hamqslBand;
+
+  String get forecastBandName => hamqslBand ?? wireName;
 
   static const List<PropagationBand> vhfUhfBands = [
     m6,
@@ -53,17 +58,24 @@ enum PropagationBand {
   ];
 
   static const List<PropagationBand> hfBands = [
-    hf80_40,
-    hf30_20,
-    hf17_15,
-    hf12_10,
+    hf3m,
+    hf7m,
+    hf14m,
+    hf21m,
+    hf29m,
   ];
 
   static PropagationBand fromWireName(String raw) {
     for (final band in values) {
       if (band.wireName == raw) return band;
     }
-    throw FormatException('Unknown PropagationBand: $raw');
+    return switch (raw) {
+      '80m-40m' => hf7m,
+      '30m-20m' => hf14m,
+      '17m-15m' => hf21m,
+      '12m-10m' => hf29m,
+      _ => throw FormatException('Unknown PropagationBand: $raw'),
+    };
   }
 }
 
@@ -301,10 +313,11 @@ class BandRfConfig {
           rxSensitivityDbm: -112.0,
           noiseEnv: NoiseEnvironment.suburban,
         ),
-      PropagationBand.hf80_40 ||
-      PropagationBand.hf30_20 ||
-      PropagationBand.hf17_15 ||
-      PropagationBand.hf12_10 =>
+      PropagationBand.hf3m ||
+      PropagationBand.hf7m ||
+      PropagationBand.hf14m ||
+      PropagationBand.hf21m ||
+      PropagationBand.hf29m =>
         throw ArgumentError.value(band, 'band', 'BandRfConfig is VHF/UHF only'),
     };
   }
@@ -464,8 +477,8 @@ class PropagationOverlayConfig {
         throw ArgumentError('Missing BandRfConfig for ${b.wireName}');
       }
     }
-    if (!radiusKm.isFinite || radiusKm < 1.0 || radiusKm > 2000.0) {
-      throw RangeError.value(radiusKm, 'radiusKm', 'must be in [1, 2000] km');
+    if (!radiusKm.isFinite || radiusKm < 1.0) {
+      throw RangeError.value(radiusKm, 'radiusKm', 'must be >= 1 km');
     }
     if (!timePercent.isFinite || timePercent < 1.0 || timePercent > 50.0) {
       throw RangeError.value(timePercent, 'timePercent', 'must be in [1, 50]');
@@ -508,7 +521,7 @@ class PropagationOverlayConfig {
       vhfEnabled: false,
       hfEnabled: false,
       activeVhfBand: PropagationBand.m2,
-      activeHfBand: PropagationBand.hf30_20,
+      activeHfBand: PropagationBand.hf14m,
       mode: PropagationMode.rx,
       opacity: 0.26,
       palette: PropagationPalette.standard,
