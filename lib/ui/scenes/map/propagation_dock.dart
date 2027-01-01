@@ -72,7 +72,7 @@ class _PropagationDockState extends State<PropagationDock> {
     final modeLabel =
         cfg.mode == PropagationMode.rx ? s.propModeRx : s.propModeTx;
     final summary = cfg.vhfEnabled && cfg.hfEnabled
-        ? '${cfg.activeVhfBand.label}·${cfg.activeHfBand.label}'
+        ? '${cfg.activeVhfBand.label} / ${cfg.activeHfBand.label}'
         : cfg.vhfEnabled
             ? '${cfg.activeVhfBand.label} $modeLabel'
             : cfg.activeHfBand.label;

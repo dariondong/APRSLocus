@@ -84,10 +84,32 @@ class _PropagationLegendState extends State<PropagationLegend> {
                 ..._buildVhfRows(cfg),
                 if (elevM != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      '${cfg.activeVhfBand.label} · ${cfg.radiusKm.round()}km · ${elevM.round()}m',
-                      style: ts(10, c: C.slate),
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Divider(height: 1, color: C.border),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              cfg.activeVhfBand.label,
+                              style: ts(11, w: FontWeight.w700, c: C.ink),
+                            ),
+                            Text(
+                              '${cfg.radiusKm.round()} km',
+                              style: ts(10, c: C.slate),
+                            ),
+                            Text(
+                              '${elevM.round()} m',
+                              style: ts(10, c: C.slate),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 if (state
@@ -147,21 +169,23 @@ class _PropagationLegendState extends State<PropagationLegend> {
         : const <LegendTier>[];
 
     final hasError = state is PropagationError;
-    final String summary;
+    final String primaryText;
+    String? secondaryText;
     if (hasError) {
-      summary = state.kind == PropagationErrorKind.demOfflineMiss
+      primaryText = state.kind == PropagationErrorKind.demOfflineMiss
           ? s.propErrDemOffline
           : s.propErrDemLoad;
     } else if (cfg.vhfEnabled) {
-      final kStr = switch (state) {
+      primaryText = '${cfg.radiusKm.round()} km';
+      secondaryText = switch (state) {
         PropagationReady(:final atmosphere, :final weatherWarning)
             when weatherWarning == null =>
-          ' · k=${atmosphere.kFactor.toStringAsFixed(2)}',
-        _ => '',
+          'k ${atmosphere.kFactor.toStringAsFixed(2)}',
+        _ => null,
       };
-      summary = '${cfg.radiusKm.round()}km$kStr';
     } else {
-      summary = '${s.propLegendHfTitle} ${cfg.activeHfBand.label}';
+      primaryText = s.propLegendHfTitle;
+      secondaryText = cfg.activeHfBand.label;
     }
 
     return GestureDetector(
@@ -202,7 +226,9 @@ class _PropagationLegendState extends State<PropagationLegend> {
                         height: 8,
                         margin: EdgeInsets.only(right: i == tiers.length - 1 ? 0 : 1.5),
                         decoration: BoxDecoration(
-                          color: Color(tiers[i].argb),
+                          color: Color(tiers[i].argb).withValues(
+                            alpha: (tiers[i].fillAlpha * 2.2).clamp(0.18, 0.85),
+                          ),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -212,15 +238,22 @@ class _PropagationLegendState extends State<PropagationLegend> {
               ],
               Flexible(
                 child: Text(
-                  summary,
+                  primaryText,
                   style: ts(
                     11,
-                    w: FontWeight.w600,
+                    w: FontWeight.w700,
                     c: hasError ? C.red : C.ink,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (secondaryText != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  secondaryText,
+                  style: ts(11, w: FontWeight.w500, c: C.slate),
+                ),
+              ],
               if (hasError) ...[
                 const SizedBox(width: 6),
                 GestureDetector(
@@ -352,9 +385,16 @@ class _PropagationLegendState extends State<PropagationLegend> {
       TropoCondition.standard => C.slate,
       TropoCondition.subRefraction => C.slate,
     };
-    return Text(
-      '$label k=${atmo.kFactor.toStringAsFixed(2)}',
-      style: ts(11, w: FontWeight.w600, c: color),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: ts(10, c: C.slate)),
+        const SizedBox(width: 6),
+        Text(
+          'k ${atmo.kFactor.toStringAsFixed(2)}',
+          style: ts(11, w: FontWeight.w600, c: color),
+        ),
+      ],
     );
   }
 
@@ -544,14 +584,14 @@ class PropagationInspectStrip extends StatelessWidget {
             : '${readout.requiredRemoteWatts.toStringAsFixed(1)} W';
 
     return MaterialSurface(
-      radius: 11,
+      radius: 12,
       blurSigma: C.chipBlur,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 38),
-        padding: const EdgeInsets.only(left: 10, right: 2),
+        constraints: const BoxConstraints(minHeight: 46),
+        padding: const EdgeInsets.only(left: 12, right: 2, top: 6, bottom: 6),
         decoration: BoxDecoration(
           color: C.chipFill,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: C.border),
           boxShadow: elev1(),
         ),
@@ -563,24 +603,25 @@ class PropagationInspectStrip extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    _metricCell(
+                      s.distance,
                       '${readout.distanceKm.toStringAsFixed(1)} km ${readout.bearingDeg.round()}°',
-                      style: ts(11, w: FontWeight.w700, c: C.ink),
                     ),
-                    _dot(),
-                    Text(
-                      '${s.propInspectLoss} ${readout.pathLossDb.toStringAsFixed(1)} dB',
-                      style: ts(11, c: C.ink),
+                    _hairline(),
+                    _metricCell(
+                      s.propInspectLoss,
+                      '${readout.pathLossDb.toStringAsFixed(1)} dB',
                     ),
-                    _dot(),
-                    Text(
-                      '${s.propInspectRx} ${readout.predictedRxDbm.toStringAsFixed(1)} dBm',
-                      style: ts(11, c: C.ink),
+                    _hairline(),
+                    _metricCell(
+                      s.propInspectRx,
+                      '${readout.predictedRxDbm.toStringAsFixed(1)} dBm',
                     ),
-                    _dot(),
-                    Text(
-                      '${s.propInspectReqTx} $reqStr',
-                      style: ts(11, w: FontWeight.w600, c: C.blue),
+                    _hairline(),
+                    _metricCell(
+                      s.propInspectReqTx,
+                      reqStr,
+                      valueColor: C.blue,
                     ),
                   ],
                 ),
@@ -603,8 +644,29 @@ class PropagationInspectStrip extends StatelessWidget {
     );
   }
 
-  Widget _dot() => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Text('·', style: ts(11, c: C.slate)),
+  Widget _metricCell(String label, String value, {Color? valueColor}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: ts(9.5, c: C.slate)),
+        const SizedBox(height: 1),
+        Text(
+          value,
+          style: ts(
+            12,
+            w: FontWeight.w700,
+            c: valueColor ?? C.ink,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+      ],
+    );
+  }
+
+  Widget _hairline() => Container(
+        width: 1,
+        height: 24,
+        margin: const EdgeInsets.symmetric(horizontal: 10),
+        color: C.border,
       );
 }
