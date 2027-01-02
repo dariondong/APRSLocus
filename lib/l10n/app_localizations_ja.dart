@@ -12490,4 +12490,149 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get themePresetNewYear => "新年";
 
+  @override
+  String get propSectionTitle => "追加レイヤー";
+
+  @override
+  String get propVhfLayer => "VHF/UHF 伝搬";
+
+  @override
+  String get propHfLayer => "HF グレーライン";
+
+  @override
+  String get propModeRx => "受信";
+
+  @override
+  String get propModeTx => "送信";
+
+  @override
+  String get propLegendRxTitle => "必要相手出力";
+
+  @override
+  String get propLegendTxTitle => "受信マージン";
+
+  @override
+  String get propLegendHfTitle => "HF 伝搬";
+
+  @override
+  String get propConfigTitle => "伝搬パラメータ";
+
+  @override
+  String get propTxPower => "送信出力";
+
+  @override
+  String get propRxTiers => "受信出力区分 (W)";
+
+  @override
+  String get propTabBasic => "基本";
+
+  @override
+  String get propTabAdvanced => "詳細";
+
+  @override
+  String get propFrequency => "周波数 (MHz)";
+
+  @override
+  String get propTxHeight => "自局アンテナ高 (m)";
+
+  @override
+  String get propRxHeight => "相手アンテナ高 (m)";
+
+  @override
+  String get propTxGain => "自局利得 (dBi)";
+
+  @override
+  String get propRxGain => "相手利得 (dBi)";
+
+  @override
+  String get propCableLoss => "給電線損失 (dB)";
+
+  @override
+  String get propRxSensitivity => "受信感度 (dBm)";
+
+  @override
+  String get propNoiseEnv => "環境ノイズ";
+
+  @override
+  String get propNoiseQuietRural => "静寂農村";
+
+  @override
+  String get propNoiseRural => "農村";
+
+  @override
+  String get propNoiseSuburban => "郊外";
+
+  @override
+  String get propNoiseUrban => "都市";
+
+  @override
+  String get propRadius => "予測半径";
+
+  @override
+  String get propOpacity => "不透明度";
+
+  @override
+  String get propPalette => "配色";
+
+  @override
+  String get propPaletteStandard => "標準";
+
+  @override
+  String get propPaletteColorblind => "色覚対応";
+
+  @override
+  String get propResetDefaults => "初期化";
+
+  @override
+  String get propTropoSub => "亜屈折";
+
+  @override
+  String get propTropoStd => "標準大気";
+
+  @override
+  String get propTropoSuper => "超屈折";
+
+  @override
+  String get propTropoDuct => "ダクト";
+
+  @override
+  String get propWeatherStdHint => "気象なし・標準大気";
+
+  @override
+  String get propErrDemOffline => "オフライン標高なし";
+
+  @override
+  String get propErrDemLoad => "標高取得失敗";
+
+  @override
+  String get propRetry => "再試行";
+
+  @override
+  String get propInspectLoss => "損失";
+
+  @override
+  String get propInspectRx => "レベル";
+
+  @override
+  String get propInspectReqTx => "必要TX";
+
+  @override
+  String get propApply => "適用";
+  @override
+  String get propAntennaLength => 'アンテナ長 (cm)';
+  @override
+  String get propStationElevation => '設置標高 (m)';
+  @override
+  String get propAuto => '自動';
+  @override
+  String get propElevSourceGps => 'GPS';
+  @override
+  String get propElevSourceDem => 'DEM';
+
+  @override
+  String get propInvalidRange => "範囲外の値";
+
+  @override
+  String get propInvalidTiers => "区分は昇順が必要";
+
 }

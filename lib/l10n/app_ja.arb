@@ -5483,9 +5483,74 @@
   "gpsDebugEmpty": "記録はまだありません。上のスイッチを入れて測位を待つか、アプリの切り替えや測位サービスの確認をお試しください。",
   "gpsDebugOff": "記録はオフです。上のスイッチを入れると開始します。",
   "gpsDebugCheck": "測位サービスを確認",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "この端末のメモリ内にのみ記録し、アップロードやデータベースへの保存は行いません。スイッチを切ると記録を停止し、ログを消去するかアプリを終了すると削除されます。緯度経度・精度・速度・衛星数などを含むため、コピーや共有の前に受け取り先をご確認ください。",
   "beaconIncludePressure": "気圧",
   "beaconPressureHint": "Android の気圧計の読み（hPa）。オンにするとビーコン備考に BARO=1013.2hPa を追加します。気圧計がない、または未取得なら送りません。",
-  "themePresetNewYear": "新年"
+  "themePresetNewYear": "新年",
+  "propSectionTitle": "追加レイヤー",
+  "propVhfLayer": "VHF/UHF 伝搬",
+  "propHfLayer": "HF グレーライン",
+  "propModeRx": "受信",
+  "propModeTx": "送信",
+  "propLegendRxTitle": "必要相手出力",
+  "propLegendTxTitle": "受信マージン",
+  "propLegendHfTitle": "HF 伝搬",
+  "propConfigTitle": "伝搬パラメータ",
+  "propTxPower": "送信出力",
+  "propRxTiers": "受信出力区分 (W)",
+  "propFrequency": "周波数 (MHz)",
+  "propTxHeight": "自局アンテナ高 (m)",
+  "propRxHeight": "相手アンテナ高 (m)",
+  "propTxGain": "自局利得 (dBi)",
+  "propRxGain": "相手利得 (dBi)",
+  "propCableLoss": "給電線損失 (dB)",
+  "propRxSensitivity": "受信感度 (dBm)",
+  "propNoiseEnv": "環境ノイズ",
+  "propNoiseQuietRural": "静寂農村",
+  "propNoiseRural": "農村",
+  "propNoiseSuburban": "郊外",
+  "propNoiseUrban": "都市",
+  "propRadius": "予測半径",
+  "propOpacity": "不透明度",
+  "propPalette": "配色",
+  "propPaletteStandard": "標準",
+  "propPaletteColorblind": "色覚対応",
+  "propResetDefaults": "初期化",
+  "propTropoSub": "亜屈折",
+  "propTropoStd": "標準大気",
+  "propTropoSuper": "超屈折",
+  "propTropoDuct": "ダクト",
+  "propWeatherStdHint": "気象なし・標準大気",
+  "propErrDemOffline": "オフライン標高なし",
+  "propErrDemLoad": "標高取得失敗",
+  "propRetry": "再試行",
+  "propInspectLoss": "損失",
+  "propInspectRx": "レベル",
+  "propInspectReqTx": "必要TX",
+  "propApply": "適用",
+  "propInvalidRange": "範囲外の値",
+  "propInvalidTiers": "区分は昇順が必要",
+  "propAntennaLength": "アンテナ長 (cm)",
+  "propStationElevation": "設置標高 (m)",
+  "propAuto": "自動",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "基本",
+  "propTabAdvanced": "詳細"
 }

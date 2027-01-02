@@ -22663,6 +22663,300 @@ abstract class AppLocalizations {
   /// **'新年'**
   String get themePresetNewYear;
 
+  /// No description provided for @propSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'附加图层'**
+  String get propSectionTitle;
+
+  /// No description provided for @propVhfLayer.
+  ///
+  /// In zh, this message translates to:
+  /// **'VHF/UHF 传播'**
+  String get propVhfLayer;
+
+  /// No description provided for @propHfLayer.
+  ///
+  /// In zh, this message translates to:
+  /// **'HF 灰线'**
+  String get propHfLayer;
+
+  /// No description provided for @propModeRx.
+  ///
+  /// In zh, this message translates to:
+  /// **'RX 接收'**
+  String get propModeRx;
+
+  /// No description provided for @propModeTx.
+  ///
+  /// In zh, this message translates to:
+  /// **'TX 发射'**
+  String get propModeTx;
+
+  /// No description provided for @propLegendRxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'所需远端功率'**
+  String get propLegendRxTitle;
+
+  /// No description provided for @propLegendTxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'接收信号裕量'**
+  String get propLegendTxTitle;
+
+  /// No description provided for @propLegendHfTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'HF 传播'**
+  String get propLegendHfTitle;
+
+  /// No description provided for @propConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'传播参数'**
+  String get propConfigTitle;
+
+  /// No description provided for @propTxPower.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射功率'**
+  String get propTxPower;
+
+  /// No description provided for @propRxTiers.
+  ///
+  /// In zh, this message translates to:
+  /// **'RX 功率档位 (W)'**
+  String get propRxTiers;
+
+  /// No description provided for @propTabBasic.
+  String get propTabBasic;
+
+  /// No description provided for @propTabAdvanced.
+  String get propTabAdvanced;
+
+  /// No description provided for @propFrequency.
+  ///
+  /// In zh, this message translates to:
+  /// **'频率 (MHz)'**
+  String get propFrequency;
+
+  /// No description provided for @propTxHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'本台天线高 (m)'**
+  String get propTxHeight;
+
+  /// No description provided for @propRxHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'对端天线高 (m)'**
+  String get propRxHeight;
+
+  /// No description provided for @propTxGain.
+  ///
+  /// In zh, this message translates to:
+  /// **'本台增益 (dBi)'**
+  String get propTxGain;
+
+  /// No description provided for @propRxGain.
+  ///
+  /// In zh, this message translates to:
+  /// **'对端增益 (dBi)'**
+  String get propRxGain;
+
+  /// No description provided for @propCableLoss.
+  ///
+  /// In zh, this message translates to:
+  /// **'馈线损耗 (dB)'**
+  String get propCableLoss;
+
+  /// No description provided for @propRxSensitivity.
+  ///
+  /// In zh, this message translates to:
+  /// **'接收灵敏度 (dBm)'**
+  String get propRxSensitivity;
+
+  /// No description provided for @propNoiseEnv.
+  ///
+  /// In zh, this message translates to:
+  /// **'环境底噪'**
+  String get propNoiseEnv;
+
+  /// No description provided for @propNoiseQuietRural.
+  ///
+  /// In zh, this message translates to:
+  /// **'极静乡村'**
+  String get propNoiseQuietRural;
+
+  /// No description provided for @propNoiseRural.
+  ///
+  /// In zh, this message translates to:
+  /// **'乡村'**
+  String get propNoiseRural;
+
+  /// No description provided for @propNoiseSuburban.
+  ///
+  /// In zh, this message translates to:
+  /// **'郊区'**
+  String get propNoiseSuburban;
+
+  /// No description provided for @propNoiseUrban.
+  ///
+  /// In zh, this message translates to:
+  /// **'城市'**
+  String get propNoiseUrban;
+
+  /// No description provided for @propRadius.
+  ///
+  /// In zh, this message translates to:
+  /// **'预测半径'**
+  String get propRadius;
+
+  /// No description provided for @propOpacity.
+  ///
+  /// In zh, this message translates to:
+  /// **'透明度'**
+  String get propOpacity;
+
+  /// No description provided for @propPalette.
+  ///
+  /// In zh, this message translates to:
+  /// **'色带'**
+  String get propPalette;
+
+  /// No description provided for @propPaletteStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get propPaletteStandard;
+
+  /// No description provided for @propPaletteColorblind.
+  ///
+  /// In zh, this message translates to:
+  /// **'色盲友好'**
+  String get propPaletteColorblind;
+
+  /// No description provided for @propResetDefaults.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get propResetDefaults;
+
+  /// No description provided for @propTropoSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'次折射'**
+  String get propTropoSub;
+
+  /// No description provided for @propTropoStd.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准大气'**
+  String get propTropoStd;
+
+  /// No description provided for @propTropoSuper.
+  ///
+  /// In zh, this message translates to:
+  /// **'超折射'**
+  String get propTropoSuper;
+
+  /// No description provided for @propTropoDuct.
+  ///
+  /// In zh, this message translates to:
+  /// **'大气波导'**
+  String get propTropoDuct;
+
+  /// No description provided for @propWeatherStdHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'无气象，按标准大气'**
+  String get propWeatherStdHint;
+
+  /// No description provided for @propErrDemOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线无高程瓦片'**
+  String get propErrDemOffline;
+
+  /// No description provided for @propErrDemLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'高程加载失败'**
+  String get propErrDemLoad;
+
+  /// No description provided for @propRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get propRetry;
+
+  /// No description provided for @propInspectLoss.
+  ///
+  /// In zh, this message translates to:
+  /// **'损耗'**
+  String get propInspectLoss;
+
+  /// No description provided for @propInspectRx.
+  ///
+  /// In zh, this message translates to:
+  /// **'电平'**
+  String get propInspectRx;
+
+  /// No description provided for @propInspectReqTx.
+  ///
+  /// In zh, this message translates to:
+  /// **'需对端'**
+  String get propInspectReqTx;
+
+  /// No description provided for @propApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get propApply;
+
+  /// No description provided for @propAntennaLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Antenna length (cm)'**
+  String get propAntennaLength;
+
+  /// No description provided for @propStationElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Station elevation (m ASL)'**
+  String get propStationElevation;
+
+  /// No description provided for @propAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get propAuto;
+
+  /// No description provided for @propElevSourceGps.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS'**
+  String get propElevSourceGps;
+
+  /// No description provided for @propElevSourceDem.
+  ///
+  /// In en, this message translates to:
+  /// **'DEM'**
+  String get propElevSourceDem;
+
+  /// No description provided for @propInvalidRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'数值超出范围'**
+  String get propInvalidRange;
+
+  /// No description provided for @propInvalidTiers.
+  ///
+  /// In zh, this message translates to:
+  /// **'档位须严格递增'**
+  String get propInvalidTiers;
+
 }
 
 class _AppLocalizationsDelegate

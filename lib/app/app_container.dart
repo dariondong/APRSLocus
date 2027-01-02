@@ -42,6 +42,7 @@ import '../data/sources/device_registry.dart';
 import '../data/repositories/guide_repository_impl.dart';
 import '../data/repositories/notice_repository_impl.dart';
 import '../data/repositories/map_settings_repository_impl.dart';
+import '../data/repositories/propagation_repository_impl.dart';
 import '../data/repositories/power_save_repository_impl.dart';
 import '../data/repositories/clock_mode_repository_impl.dart';
 import '../data/repositories/adif_export_repository_impl.dart';
@@ -175,6 +176,7 @@ class AppContainer {
     locationHostAdapter = wiring.locationHostAdapter;
     agentToolContextAdapter = wiring.agentToolContextAdapter;
     mapSettings = wiring.mapSettings;
+    propagationRepository = wiring.propagationRepository;
     guideRepository = wiring.guideRepository;
     appThemeRepository = wiring.appThemeRepository;
     powerSaveRepository = wiring.powerSaveRepository;
@@ -225,6 +227,7 @@ class AppContainer {
   late final AppLocationHostAdapter locationHostAdapter;
   late final AppAgentToolContextAdapter agentToolContextAdapter;
   late final MapSettingsRepositoryImpl mapSettings;
+  late final PropagationRepositoryImpl propagationRepository;
   late final GuideRepositoryImpl guideRepository;
   late final AppThemeRepositoryImpl appThemeRepository;
   late final PowerSaveRepositoryImpl powerSaveRepository;

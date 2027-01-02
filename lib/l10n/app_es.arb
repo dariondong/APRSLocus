@@ -5483,9 +5483,74 @@
   "gpsDebugEmpty": "Aún no hay registros. Activa el interruptor de arriba y espera una posición, o prueba cambiar de app y revisar el servicio.",
   "gpsDebugOff": "La grabación está desactivada; activa el interruptor de arriba para empezar.",
   "gpsDebugCheck": "Comprobar servicio de ubicación",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "Se guarda solo en la memoria de este dispositivo; nunca se sube ni se escribe en una base de datos. Al desactivar el interruptor se detiene la grabación; borrar el registro o salir de la app lo elimina. Incluye latitud/longitud, precisión, velocidad y satélites; comprueba quién lo recibe antes de copiarlo o compartirlo.",
   "beaconIncludePressure": "Presión",
   "beaconPressureHint": "Lectura del barómetro de Android (hPa). Al activarse, el comentario del balizamiento añade BARO=1013.2hPa; sin sensor o sin lectura no se envía.",
-  "themePresetNewYear": "Año Nuevo"
+  "themePresetNewYear": "Año Nuevo",
+  "propSectionTitle": "Capas adicionales",
+  "propVhfLayer": "Propagación VHF/UHF",
+  "propHfLayer": "Línea gris HF",
+  "propModeRx": "Recibir",
+  "propModeTx": "Transmitir",
+  "propLegendRxTitle": "TX remota requerida",
+  "propLegendTxTitle": "Margen RX",
+  "propLegendHfTitle": "Propagación HF",
+  "propConfigTitle": "Parámetros de propagación",
+  "propTxPower": "Potencia TX",
+  "propRxTiers": "Niveles de recepción (W)",
+  "propFrequency": "Frecuencia (MHz)",
+  "propTxHeight": "Antena local (m)",
+  "propRxHeight": "Antena remota (m)",
+  "propTxGain": "Ganancia local (dBi)",
+  "propRxGain": "Ganancia remota (dBi)",
+  "propCableLoss": "Pérdida cable (dB)",
+  "propRxSensitivity": "Sensibilidad RX (dBm)",
+  "propNoiseEnv": "Ruido ambiente",
+  "propNoiseQuietRural": "Rural silencioso",
+  "propNoiseRural": "Rural",
+  "propNoiseSuburban": "Suburbano",
+  "propNoiseUrban": "Urbano",
+  "propRadius": "Radio",
+  "propOpacity": "Opacidad",
+  "propPalette": "Paleta",
+  "propPaletteStandard": "Estándar",
+  "propPaletteColorblind": "Daltónicos",
+  "propResetDefaults": "Restablecer",
+  "propTropoSub": "Subrefracción",
+  "propTropoStd": "Estándar",
+  "propTropoSuper": "Superrefracción",
+  "propTropoDuct": "Conducto",
+  "propWeatherStdHint": "Atmósfera estándar",
+  "propErrDemOffline": "Sin teselas DEM",
+  "propErrDemLoad": "Error de DEM",
+  "propRetry": "Reintentar",
+  "propInspectLoss": "Pérdida",
+  "propInspectRx": "Nivel",
+  "propInspectReqTx": "TX req.",
+  "propApply": "Aplicar",
+  "propInvalidRange": "Fuera de rango",
+  "propInvalidTiers": "Niveles ascendentes",
+  "propAntennaLength": "Longitud de antena (cm)",
+  "propStationElevation": "Altitud estación (m)",
+  "propAuto": "Auto",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Básico",
+  "propTabAdvanced": "Avanzado"
 }

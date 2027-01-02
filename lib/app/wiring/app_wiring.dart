@@ -42,6 +42,7 @@ import '../../data/sources/device_registry.dart';
 import '../../data/repositories/guide_repository_impl.dart';
 import '../../data/repositories/notice_repository_impl.dart';
 import '../../data/repositories/map_settings_repository_impl.dart';
+import '../../data/repositories/propagation_repository_impl.dart';
 import '../../data/repositories/power_save_repository_impl.dart';
 import '../../data/repositories/clock_mode_repository_impl.dart';
 import '../../data/repositories/adif_export_repository_impl.dart';
@@ -561,6 +562,7 @@ class AppWiring {
   late final BeaconCoordinator beaconCoordinator;
   late final ForegroundNotificationCoordinator notificationCoordinator;
   late final SubscriptionRepositoryImpl subscriptionRepository;
+  late final PropagationRepositoryImpl propagationRepository;
 
   AppWiring({
     PacketRepository? packetRepository,
@@ -1223,6 +1225,10 @@ class AppWiring {
           rfRelayAndIgateCoordinator.igateTwoWay,
     );
     mapSettings.addListener(_onMapSettingsChanged);
+    propagationRepository = PropagationRepositoryImpl(
+      onPersistRequested: () =>
+          preferencesCoordinator.scheduleSection(propagationRepository),
+    );
     noticeRepository = NoticeRepositoryImpl(
       onLog: (message) => signals.log(LogLevel.info, '公告', message),
     );
@@ -1516,6 +1522,7 @@ class AppWiring {
     );
     preferencesCoordinator
       ..register(mapSettings)
+      ..register(propagationRepository)
       ..register(powerSaveRepository)
       ..register(locationRepository)
       ..register(adifExportRepository)
@@ -1837,6 +1844,7 @@ class AppWiring {
     ThemeController.instance.removeListener(_onThemeControllerChanged);
     mapSettings.removeListener(_onMapSettingsChanged);
     mapSettings.dispose();
+    propagationRepository.dispose();
     powerSaveRepository.dispose();
     clockModeRepository.dispose();
     adifExportRepository.dispose();

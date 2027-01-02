@@ -5483,9 +5483,74 @@
   "gpsDebugEmpty": "No entries yet. Turn on the switch above and wait for a fix, or try switching apps/foreground and checking the location service.",
   "gpsDebugOff": "Recording is off; turn on the switch above to start.",
   "gpsDebugCheck": "Check location service",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing.",
   "beaconIncludePressure": "Pressure",
   "beaconPressureHint": "Android barometer reading (hPa). When on, the beacon comment appends BARO=1013.2hPa; nothing is sent without a sensor or a reading.",
-  "themePresetNewYear": "New Year"
+  "themePresetNewYear": "New Year",
+  "propSectionTitle": "Additional overlays",
+  "propVhfLayer": "VHF/UHF propagation",
+  "propHfLayer": "HF grayline",
+  "propModeRx": "Receive",
+  "propModeTx": "Transmit",
+  "propLegendRxTitle": "Required remote TX",
+  "propLegendTxTitle": "RX signal margin",
+  "propLegendHfTitle": "HF propagation",
+  "propConfigTitle": "Propagation settings",
+  "propTxPower": "TX power",
+  "propRxTiers": "Receive power tiers (W)",
+  "propFrequency": "Frequency (MHz)",
+  "propTxHeight": "Local antenna (m)",
+  "propRxHeight": "Remote antenna (m)",
+  "propTxGain": "Local gain (dBi)",
+  "propRxGain": "Remote gain (dBi)",
+  "propCableLoss": "Cable loss (dB)",
+  "propRxSensitivity": "RX sensitivity (dBm)",
+  "propNoiseEnv": "Noise floor",
+  "propNoiseQuietRural": "Quiet rural",
+  "propNoiseRural": "Rural",
+  "propNoiseSuburban": "Suburban",
+  "propNoiseUrban": "Urban",
+  "propRadius": "Radius",
+  "propOpacity": "Opacity",
+  "propPalette": "Palette",
+  "propPaletteStandard": "Standard",
+  "propPaletteColorblind": "Colorblind",
+  "propResetDefaults": "Reset",
+  "propTropoSub": "Sub-refraction",
+  "propTropoStd": "Standard",
+  "propTropoSuper": "Super-refraction",
+  "propTropoDuct": "Ducting",
+  "propWeatherStdHint": "Standard atmosphere",
+  "propErrDemOffline": "No cached DEM tiles",
+  "propErrDemLoad": "DEM load failed",
+  "propRetry": "Retry",
+  "propInspectLoss": "Loss",
+  "propInspectRx": "Level",
+  "propInspectReqTx": "Req TX",
+  "propApply": "Apply",
+  "propInvalidRange": "Out of range",
+  "propInvalidTiers": "Tiers must increase",
+  "propAntennaLength": "Antenna length (cm)",
+  "propStationElevation": "Station elevation (m ASL)",
+  "propAuto": "Auto",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Basic",
+  "propTabAdvanced": "Advanced"
 }

@@ -5483,9 +5483,74 @@
   "gpsDebugEmpty": "Belum ada catatan. Nyalakan sakelar di atas dan tunggu posisi, atau coba berpindah aplikasi dan periksa layanan lokasi.",
   "gpsDebugOff": "Perekaman nonaktif; nyalakan sakelar di atas untuk memulai.",
   "gpsDebugCheck": "Periksa layanan lokasi",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan.",
   "beaconIncludePressure": "Tekanan",
   "beaconPressureHint": "Pembacaan barometer Android (hPa). Saat aktif, komentar beacon menambahkan BARO=1013.2hPa; tanpa sensor atau pembacaan tidak dikirim.",
-  "themePresetNewYear": "Tahun Baru"
+  "themePresetNewYear": "Tahun Baru",
+  "propSectionTitle": "Lapisan tambahan",
+  "propVhfLayer": "Propagasi VHF/UHF",
+  "propHfLayer": "Garis abu HF",
+  "propModeRx": "Terima",
+  "propModeTx": "Kirim",
+  "propLegendRxTitle": "Daya TX lawan",
+  "propLegendTxTitle": "Margin RX",
+  "propLegendHfTitle": "Propagasi HF",
+  "propConfigTitle": "Parameter propagasi",
+  "propTxPower": "Daya TX",
+  "propRxTiers": "Tingkat daya terima (W)",
+  "propFrequency": "Frekuensi (MHz)",
+  "propTxHeight": "Antena lokal (m)",
+  "propRxHeight": "Antena lawan (m)",
+  "propTxGain": "Gain lokal (dBi)",
+  "propRxGain": "Gain lawan (dBi)",
+  "propCableLoss": "Rugi kabel (dB)",
+  "propRxSensitivity": "Sensitivitas RX (dBm)",
+  "propNoiseEnv": "Derau lingkungan",
+  "propNoiseQuietRural": "Pedesaan sunyi",
+  "propNoiseRural": "Pedesaan",
+  "propNoiseSuburban": "Pinggiran kota",
+  "propNoiseUrban": "Perkotaan",
+  "propRadius": "Radius",
+  "propOpacity": "Opasitas",
+  "propPalette": "Palet",
+  "propPaletteStandard": "Standar",
+  "propPaletteColorblind": "Ramah buta warna",
+  "propResetDefaults": "Reset",
+  "propTropoSub": "Sub-refraksi",
+  "propTropoStd": "Standar",
+  "propTropoSuper": "Super-refraksi",
+  "propTropoDuct": "Ducting",
+  "propWeatherStdHint": "Atmosfer standar",
+  "propErrDemOffline": "Tanpa ubin DEM",
+  "propErrDemLoad": "Gagal muat DEM",
+  "propRetry": "Coba lagi",
+  "propInspectLoss": "Rugi",
+  "propInspectRx": "Level",
+  "propInspectReqTx": "TX perlu",
+  "propApply": "Terapkan",
+  "propInvalidRange": "Di luar rentang",
+  "propInvalidTiers": "Tingkat harus naik",
+  "propAntennaLength": "Panjang antena (cm)",
+  "propStationElevation": "Elevasi stasiun (m)",
+  "propAuto": "Otomatis",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "DEM",
+  "propTabBasic": "Dasar",
+  "propTabAdvanced": "Lanjutan"
 }

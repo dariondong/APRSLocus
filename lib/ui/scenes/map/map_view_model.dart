@@ -40,6 +40,7 @@ class MapState {
   final bool myHasFix;
   final double? myLat;
   final double? myLng;
+  final double? myAlt;
   final double? mySpeed;
   final double? myCourse;
   final double myAccuracy;
@@ -102,6 +103,7 @@ class MapState {
     this.myHasFix = false,
     this.myLat,
     this.myLng,
+    this.myAlt,
     this.mySpeed,
     this.myCourse,
     this.myAccuracy = 0,
@@ -168,6 +170,7 @@ class MapState {
           other.myHasFix == myHasFix &&
           other.myLat == myLat &&
           other.myLng == myLng &&
+          other.myAlt == myAlt &&
           other.mySpeed == mySpeed &&
           other.myCourse == myCourse &&
           other.myAccuracy == myAccuracy &&
@@ -231,6 +234,7 @@ class MapState {
         myHasFix,
         myLat,
         myLng,
+        myAlt,
         mySpeed,
         myCourse,
         myAccuracy,
@@ -383,6 +387,7 @@ class MapViewModel extends ViewModel<MapState> {
       myHasFix: _location.myHasFix,
       myLat: _location.myLat,
       myLng: _location.myLng,
+      myAlt: _location.myAlt,
       mySpeed: _location.mySpeed,
       myCourse: _location.myCourse,
       myAccuracy: _location.myAccuracy,

@@ -113,4 +113,53 @@ void main() {
       expect(forecast.withHf(null).hasData, isFalse);
     });
   });
+
+  group('PropagationForecast station-centered ionospheric probability', () {
+    test('3M白天受D层吸收衰减强于夜间，21M存在近距越距盲区且支持全球多跳', () {
+      final hf = HfNow(
+        sfi: '165',
+        aIndex: '6',
+        kIndex: '2',
+        xray: 'C1',
+        sunspots: '110',
+        solarWind: '380',
+        geomag: 'QUIET',
+        noise: 'S1',
+        muf: '28',
+        bands: const [
+          HfBand(name: '80m-40m', day: 'Poor', night: 'Good'),
+          HfBand(name: '17m-15m', day: 'Good', night: 'Poor'),
+        ],
+        updated: 'test',
+      );
+      final dayUtc = DateTime.utc(2026, 3, 20, 4);
+      final nightUtc = DateTime.utc(2026, 3, 20, 16);
+
+      final hf3m = PropagationForecast(
+        hf: hf,
+        bandName: '80m-40m',
+        freqMhz: 3.50,
+        originLat: 39.9,
+        originLng: 116.4,
+      );
+      final dayDx3m = hf3m.sample(31.2, 121.5, dayUtc);
+      final nightDx3m = hf3m.sample(31.2, 121.5, nightUtc);
+      expect(nightDx3m.reachability, greaterThan(dayDx3m.reachability));
+
+      final hf21m = PropagationForecast(
+        hf: hf,
+        bandName: '17m-15m',
+        freqMhz: 21.10,
+        originLat: 39.9,
+        originLng: 116.4,
+      );
+      final skipZone = hf21m.sample(37.0, 116.4, dayUtc);
+      final oneHop = hf21m.sample(22.3, 114.2, dayUtc);
+      final globalDx = hf21m.sample(-33.9, 151.2, dayUtc);
+      expect(oneHop.reachability, greaterThan(skipZone.reachability));
+      expect(globalDx.distanceKm, greaterThan(8000.0));
+      expect(globalDx.hops, greaterThanOrEqualTo(3));
+      expect(globalDx.reachability, greaterThan(0.25));
+    });
+  });
 }

@@ -275,9 +275,21 @@
   "customMapImportImages": "批量导入二维码图片",
   "customMapLibraryEmpty": "还没有自定义图源。可添加图源、扫码或批量选择图片。",
   "customMapSkippedImages": "跳过了 {count} 张无法识别的图片。",
-  "@customMapSkippedImages": {"placeholders": {"count": {"type": "int"}}},
+  "@customMapSkippedImages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "customMapImportedCount": "新增了 {count} 个图源。",
-  "@customMapImportedCount": {"placeholders": {"count": {"type": "int"}}},
+  "@customMapImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "customMapEdit": "配置自定义地图",
   "customMapName": "图源名称",
   "customMapService": "服务地址（填相对路径时用）",
@@ -1720,7 +1732,9 @@
   "k10ChannelCorresponding": "对应信道 {channel}",
   "@k10ChannelCorresponding": {
     "placeholders": {
-      "channel": {"type": "String"}
+      "channel": {
+        "type": "String"
+      }
     }
   },
   "k10ChannelCurrent": "当前信道",
@@ -3652,9 +3666,21 @@
   "beaconNotConnected": "未连接",
   "beaconSendRejected": "位置信标发送失败",
   "beaconRecordedLocally": "位置信标已在本机记录 · 网格 {grid}",
-  "@beaconRecordedLocally": {"placeholders": {"grid": {"type": "String"}}},
+  "@beaconRecordedLocally": {
+    "placeholders": {
+      "grid": {
+        "type": "String"
+      }
+    }
+  },
   "beaconQueuedForRadio": "位置信标已排队等待电台发射 · 网格 {grid}",
-  "@beaconQueuedForRadio": {"placeholders": {"grid": {"type": "String"}}},
+  "@beaconQueuedForRadio": {
+    "placeholders": {
+      "grid": {
+        "type": "String"
+      }
+    }
+  },
   "beaconWaitingFix": "等待定位",
   "beaconNeedConfirm": "待确认上报",
   "reportStartNow": "开始上报",
@@ -6206,9 +6232,74 @@
   "gpsDebugEmpty": "暂无记录。打开上方开关并等待定位，或切换前后台、检查定位服务后重试。",
   "gpsDebugOff": "记录已关闭；打开上方开关后开始记录。",
   "gpsDebugCheck": "检查定位服务",
-  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "@gpsDebugCounts": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "accepted": {
+        "type": "String"
+      },
+      "ignored": {
+        "type": "String"
+      },
+      "track": {
+        "type": "String"
+      }
+    }
+  },
   "gpsDebugPrivacy": "仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。",
   "beaconIncludePressure": "气压",
   "beaconPressureHint": "安卓气压计读数（hPa）。开启后信标备注追加 BARO=1013.2hPa；没有气压计或还没读到就不发。",
-  "themePresetNewYear": "新年"
+  "themePresetNewYear": "新年",
+  "propSectionTitle": "附加图层",
+  "propVhfLayer": "VHF/UHF 传播",
+  "propHfLayer": "HF 灰线",
+  "propModeRx": "接收",
+  "propModeTx": "发射",
+  "propLegendRxTitle": "所需远端功率",
+  "propLegendTxTitle": "接收信号裕量",
+  "propLegendHfTitle": "HF 传播",
+  "propConfigTitle": "传播参数",
+  "propTxPower": "发射功率",
+  "propRxTiers": "接收功率档位 (W)",
+  "propFrequency": "频率 (MHz)",
+  "propTxHeight": "本台天线高 (m)",
+  "propRxHeight": "对端天线高 (m)",
+  "propTxGain": "本台增益 (dBi)",
+  "propRxGain": "对端增益 (dBi)",
+  "propCableLoss": "馈线损耗 (dB)",
+  "propRxSensitivity": "接收灵敏度 (dBm)",
+  "propNoiseEnv": "环境底噪",
+  "propNoiseQuietRural": "极静乡村",
+  "propNoiseRural": "乡村",
+  "propNoiseSuburban": "郊区",
+  "propNoiseUrban": "城市",
+  "propRadius": "预测半径",
+  "propOpacity": "透明度",
+  "propPalette": "色带",
+  "propPaletteStandard": "标准",
+  "propPaletteColorblind": "色盲友好",
+  "propResetDefaults": "恢复默认",
+  "propTropoSub": "次折射",
+  "propTropoStd": "标准大气",
+  "propTropoSuper": "超折射",
+  "propTropoDuct": "大气波导",
+  "propWeatherStdHint": "无气象，按标准大气",
+  "propErrDemOffline": "离线无高程瓦片",
+  "propErrDemLoad": "高程加载失败",
+  "propRetry": "重试",
+  "propInspectLoss": "损耗",
+  "propInspectRx": "电平",
+  "propInspectReqTx": "需对端",
+  "propApply": "应用",
+  "propInvalidRange": "数值超出范围",
+  "propInvalidTiers": "档位须严格递增",
+  "propAntennaLength": "天线长度 (cm)",
+  "propStationElevation": "所处海拔 (m)",
+  "propAuto": "自动",
+  "propElevSourceGps": "GPS",
+  "propElevSourceDem": "高程",
+  "propTabBasic": "常用",
+  "propTabAdvanced": "高级"
 }

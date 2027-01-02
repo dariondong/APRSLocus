@@ -62,6 +62,7 @@ import '../domain/repositories/message_repository.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/map_intent_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
+import '../domain/repositories/propagation_repository.dart';
 import '../domain/repositories/notice_repository.dart';
 import '../domain/repositories/position_repository.dart';
 import '../domain/repositories/ui_settings_repository.dart';
@@ -526,6 +527,8 @@ class _AppState extends State<AppRoot> {
           value: _state.uiSettingsRepository),
       ListenableProvider<MaintenanceRepository>.value(value: _state.maintenanceService),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
+      ListenableProvider<PropagationRepository>.value(
+          value: _state.propagationRepository),
       Provider<PositionRepository>.value(
           value: AppPositionRepository(_state.locationRepository)),
       ListenableProvider<LocationRepository>.value(
