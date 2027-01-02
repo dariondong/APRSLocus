@@ -105,6 +105,9 @@ class PropagationController extends ChangeNotifier {
   PathLossGrid? _grid;
   ui.Image? _image;
   GeoBounds? _renderBounds;
+  ui.Image? _previousImage;
+  GeoBounds? _previousRenderBounds;
+  int _imageGeneration = 0;
   List<ContourLayer> _contours = const [];
   PropagationVisualTheme? _renderedTheme;
   PointPropagationReadout? _inspectedPoint;
@@ -124,6 +127,15 @@ class PropagationController extends ChangeNotifier {
   String? get hfError => _hfError;
   double? get originLat => _originLat;
   double? get originLng => _originLng;
+  ui.Image? get previousImage => _previousImage;
+  GeoBounds? get previousRenderBounds => _previousRenderBounds;
+  int get imageGeneration => _imageGeneration;
+
+  void clearPreviousImage() {
+    _previousImage?.dispose();
+    _previousImage = null;
+    _previousRenderBounds = null;
+  }
   double? get autoElevationM => _gpsAltitudeM ?? _demOriginElevationM;
   bool get autoElevationFromGps => _gpsAltitudeM != null;
   double? get effectiveStationElevationM =>
@@ -485,10 +497,15 @@ class PropagationController extends ChangeNotifier {
     }
 
     final oldImage = _image;
+    final oldBounds = _renderBounds;
+    _previousImage?.dispose();
+    _previousImage = oldImage;
+    _previousRenderBounds = oldBounds;
     _image = nextImage;
     _renderBounds = rendered.bounds;
     _contours = rendered.contours;
     _renderedTheme = rendered.theme;
+    _imageGeneration++;
     final prevInspect = _inspectedPoint;
     if (prevInspect != null) {
       _inspectedPoint = PathLossColormap.inspectPoint(
@@ -508,7 +525,6 @@ class PropagationController extends ChangeNotifier {
       weatherWarning: _weatherWarning,
     );
     notifyListeners();
-    oldImage?.dispose();
   }
 
   static double _approxDistanceKm(
@@ -531,6 +547,9 @@ class PropagationController extends ChangeNotifier {
     _repo.removeListener(_onRepoChanged);
     _image?.dispose();
     _image = null;
+    _previousImage?.dispose();
+    _previousImage = null;
+    _previousRenderBounds = null;
     super.dispose();
   }
 }
