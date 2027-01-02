@@ -52,11 +52,38 @@ class _PropagationLegendState extends State<PropagationLegend> {
     final cfg = ctrl.config;
     final state = ctrl.state;
     final elevM = ctrl.effectiveStationElevationM;
+    final reduce = C.perfMode || MediaQuery.disableAnimationsOf(context);
+    final collapsed = widget.compact && !_expanded;
 
-    if (widget.compact && !_expanded) {
-      return _buildCollapsedPill(s, cfg, state);
-    }
+    return AnimatedSize(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.bottomRight,
+      child: AnimatedSwitcher(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 130),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: collapsed
+            ? KeyedSubtree(
+                key: const ValueKey('collapsed'),
+                child: _buildCollapsedPill(s, cfg, state),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('expanded'),
+                child: _buildExpandedCard(context, s, ctrl, cfg, state, elevM),
+              ),
+      ),
+    );
+  }
 
+  Widget _buildExpandedCard(
+    BuildContext context,
+    S s,
+    PropagationController ctrl,
+    PropagationOverlayConfig cfg,
+    PropagationState state,
+    double? elevM,
+  ) {
     return MaterialSurface(
       radius: 12,
       blurSigma: C.chipBlur,
@@ -146,7 +173,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
                   ],
                 ),
                 const SizedBox(height: 5),
-                _buildHfRows(s, ctrl, cfg),
+                _buildHfRows(context, s, ctrl, cfg),
               ],
             ],
           ),
@@ -429,6 +456,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
   }
 
   Widget _buildHfRows(
+    BuildContext context,
     S s,
     PropagationController ctrl,
     PropagationOverlayConfig cfg,
@@ -463,6 +491,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
         ),
         for (final band in PropagationBand.hfBands)
           _buildHfBandRow(
+            context,
             s,
             ctrl,
             cfg,
@@ -498,6 +527,7 @@ class _PropagationLegendState extends State<PropagationLegend> {
   }
 
   Widget _buildHfBandRow(
+    BuildContext context,
     S s,
     PropagationController ctrl,
     PropagationOverlayConfig cfg,
@@ -507,10 +537,13 @@ class _PropagationLegendState extends State<PropagationLegend> {
     final active = cfg.activeHfBand == band;
     final dayQ = hfQualityOf(data?.day ?? '');
     final nightQ = hfQualityOf(data?.night ?? '');
+    final reduce = C.perfMode || MediaQuery.disableAnimationsOf(context);
     return GestureDetector(
       onTap: () => ctrl.updateConfig(cfg.copyWith(activeHfBand: band)),
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AnimatedContainer(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
         margin: const EdgeInsets.only(bottom: 2),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         decoration: BoxDecoration(

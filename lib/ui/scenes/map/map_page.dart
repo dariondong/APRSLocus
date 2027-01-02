@@ -228,6 +228,8 @@ class _MapPageViewState extends State<_MapPageView>
   bool _pickMode = false;
   PropagationController? _propCtrl;
   Listenable? _propRepaint;
+  late final AnimationController _propFadeCtrl;
+  int _propFadeGen = 0;
 
   @override
   void initState() {
@@ -243,6 +245,15 @@ class _MapPageViewState extends State<_MapPageView>
       vsync: this,
       duration: const Duration(milliseconds: 320),
     )..addListener(_onRotTick);
+    _propFadeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 160),
+      value: 1.0,
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _propCtrl?.clearPreviousImage();
+        }
+      });
     _heatCtrl = StationHeatController(
       vsync: this,
       powerSave: () => _st.powerSave || C.perfMode,
@@ -310,7 +321,7 @@ class _MapPageViewState extends State<_MapPageView>
         repository: context.read<PropagationRepository>(),
         hfRepository: context.read<HfRepository>(),
       );
-      _propRepaint = Listenable.merge([_propCtrl!, _viewport]);
+      _propRepaint = Listenable.merge([_propCtrl!, _viewport, _propFadeCtrl]);
     }
   }
 
@@ -357,6 +368,7 @@ class _MapPageViewState extends State<_MapPageView>
     _viewport.dispose();
     _pulse.dispose();
     _rotCtrl.dispose();
+    _propFadeCtrl.dispose();
     _hover.dispose();
     super.dispose();
   }
@@ -1073,6 +1085,11 @@ class _MapPageViewState extends State<_MapPageView>
                                   (propCompact ? 110.0 : 130.0),
                             );
                             final inspected = ctrl.inspectedPoint;
+                            final inspectDur = (C.perfMode ||
+                                    _st.powerSave ||
+                                    MediaQuery.disableAnimationsOf(context))
+                                ? Duration.zero
+                                : const Duration(milliseconds: 160);
                             return Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1085,13 +1102,34 @@ class _MapPageViewState extends State<_MapPageView>
                                     maxHeight: legendMaxH,
                                   ),
                                 ),
-                                if (inspected != null) ...[
-                                  const SizedBox(height: 6),
-                                  PropagationInspectStrip(
-                                    readout: inspected,
-                                    onClose: ctrl.clearInspection,
+                                AnimatedSize(
+                                  duration: inspectDur,
+                                  curve: Curves.easeOutCubic,
+                                  alignment: Alignment.bottomCenter,
+                                  child: AnimatedOpacity(
+                                    duration: inspectDur,
+                                    curve: Curves.easeOut,
+                                    opacity: inspected != null ? 1.0 : 0.0,
+                                    child: AnimatedSlide(
+                                      duration: inspectDur,
+                                      curve: Curves.easeOutCubic,
+                                      offset: inspected != null
+                                          ? Offset.zero
+                                          : const Offset(0, 0.12),
+                                      child: inspected != null
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 6,
+                                              ),
+                                              child: PropagationInspectStrip(
+                                                readout: inspected,
+                                                onClose: ctrl.clearInspection,
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
                                   ),
-                                ],
+                                ),
                                 const SizedBox(height: 6),
                                 PropagationDock(
                                   controller: ctrl,
@@ -1203,10 +1241,25 @@ class _MapPageViewState extends State<_MapPageView>
   Widget _buildPropagationMapLayer(Size size) {
     return ListenableBuilder(
       listenable: _propCtrl!,
-      builder: (_, _) {
+      builder: (ctx, _) {
         final ctrl = _propCtrl!;
         final cfg = ctrl.config;
         if (!cfg.anyEnabled) return const SizedBox.shrink();
+        final gen = ctrl.imageGeneration;
+        if (gen != _propFadeGen) {
+          _propFadeGen = gen;
+          final reduceMotion = C.perfMode ||
+              _st.powerSave ||
+              MediaQuery.disableAnimationsOf(ctx);
+          if (reduceMotion || ctrl.previousImage == null) {
+            _propFadeCtrl.value = 1.0;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) ctrl.clearPreviousImage();
+            });
+          } else {
+            _propFadeCtrl.forward(from: 0.0);
+          }
+        }
         final st = ctrl.state;
         final vhfImage = switch (st) {
           PropagationReady(:final image) => image,
@@ -1258,6 +1311,9 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: VhfPropagationOverlayPainter(
                       image: vhfImage,
                       bounds: vhfBounds,
+                      previousImage: ctrl.previousImage,
+                      previousBounds: ctrl.previousRenderBounds,
+                      fadeAnimation: _propFadeCtrl,
                       contours: vhfContours,
                       theme: vhfTheme,
                       viewport: _viewport,

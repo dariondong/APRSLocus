@@ -81,7 +81,9 @@ class _PropagationDockState extends State<PropagationDock> {
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
+          duration: (C.perfMode || MediaQuery.disableAnimationsOf(context))
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           alignment: Alignment.bottomCenter,
           child: _bandPickerOpen
@@ -310,10 +312,14 @@ class _SummaryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduce = C.perfMode || MediaQuery.disableAnimationsOf(context);
+    final dur = reduce ? Duration.zero : const Duration(milliseconds: 120);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AnimatedContainer(
+        duration: dur,
+        curve: Curves.easeOut,
         constraints: const BoxConstraints(minHeight: 36),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
@@ -333,12 +339,16 @@ class _SummaryPill extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 2),
-            Icon(
-              expanded
-                  ? Icons.keyboard_arrow_down_rounded
-                  : Icons.keyboard_arrow_up_rounded,
-              size: 15,
-              color: expanded ? C.blue : C.slate,
+            AnimatedRotation(
+              turns: expanded ? 0.5 : 0.0,
+              duration:
+                  reduce ? Duration.zero : const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              child: Icon(
+                Icons.keyboard_arrow_up_rounded,
+                size: 15,
+                color: expanded ? C.blue : C.slate,
+              ),
             ),
           ],
         ),
@@ -360,10 +370,15 @@ class _PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dur = (C.perfMode || MediaQuery.disableAnimationsOf(context))
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AnimatedContainer(
+        duration: dur,
+        curve: Curves.easeOut,
         constraints: const BoxConstraints(minHeight: 36),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -404,15 +419,49 @@ class _ModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dur = (C.perfMode || MediaQuery.disableAnimationsOf(context))
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
     final rxSeg = _seg(
       rxLabel,
       mode == PropagationMode.rx,
+      dur,
       () => onChanged(PropagationMode.rx),
     );
     final txSeg = _seg(
       txLabel,
       mode == PropagationMode.tx,
+      dur,
       () => onChanged(PropagationMode.tx),
+    );
+    final inner = Stack(
+      children: [
+        Positioned.fill(
+          child: AnimatedAlign(
+            alignment: mode == PropagationMode.rx
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1.0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: C.blue,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(child: rxSeg),
+            Expanded(child: txSeg),
+          ],
+        ),
+      ],
     );
     return Container(
       decoration: BoxDecoration(
@@ -420,35 +469,32 @@ class _ModeToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: C.border),
       ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          if (expand) Expanded(child: rxSeg) else rxSeg,
-          if (expand) Expanded(child: txSeg) else txSeg,
-        ],
-      ),
+      child: expand ? inner : IntrinsicWidth(child: inner),
     );
   }
 
-  Widget _seg(String label, bool active, VoidCallback onTap) {
+  Widget _seg(
+    String label,
+    bool active,
+    Duration dur,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
         constraints: const BoxConstraints(minHeight: 34),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? C.blue : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
-        ),
         alignment: Alignment.center,
-        child: Text(
-          label,
+        child: AnimatedDefaultTextStyle(
+          duration: dur,
+          curve: Curves.easeOut,
           style: ts(
             11,
             w: FontWeight.w600,
             c: active ? C.white : C.ink,
           ),
+          child: Text(label),
         ),
       ),
     );

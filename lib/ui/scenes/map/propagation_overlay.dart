@@ -19,6 +19,9 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     required this.theme,
     required this.viewport,
     required this.mapType,
+    this.previousImage,
+    this.previousBounds,
+    this.fadeAnimation,
     this.originLat,
     this.originLng,
     this.inspectedLat,
@@ -32,6 +35,9 @@ class VhfPropagationOverlayPainter extends CustomPainter {
   final PropagationVisualTheme theme;
   final MapViewportController viewport;
   final MapType mapType;
+  final ui.Image? previousImage;
+  final GeoBounds? previousBounds;
+  final Animation<double>? fadeAnimation;
   final double? originLat;
   final double? originLng;
   final double? inspectedLat;
@@ -60,83 +66,32 @@ class VhfPropagationOverlayPainter extends CustomPainter {
       mapType: mapType,
       size: size,
     );
-    final stride = _meshDivs + 1;
-    final vertCount = stride * stride;
-    final positions = Float32List(vertCount * 2);
-    final texCoords = Float32List(vertCount * 2);
-    final imgW = image.width.toDouble();
-    final imgH = image.height.toDouble();
-
-    for (var row = 0; row <= _meshDivs; row++) {
-      final v = row / _meshDivs;
-      final lat = bounds.north - v * bounds.latSpan;
-      final ty = v * imgH;
-      for (var col = 0; col <= _meshDivs; col++) {
-        final u = col / _meshDivs;
-        final lng = bounds.west + u * bounds.lngSpan;
-        final pt = transform.latLngToScreen(lat, lng);
-        final idx = (row * stride + col) * 2;
-        positions[idx] = pt.dx;
-        positions[idx + 1] = pt.dy;
-        texCoords[idx] = u * imgW;
-        texCoords[idx + 1] = ty;
-      }
+    final fadeT = (fadeAnimation?.value ?? 1.0).clamp(0.0, 1.0);
+    if (fadeT < 1.0 && previousImage != null && previousBounds != null) {
+      _drawCoverageMesh(
+        canvas,
+        transform,
+        previousImage!,
+        previousBounds!,
+        1.0 - fadeT,
+      );
     }
+    _drawCoverageMesh(canvas, transform, image, bounds, fadeT);
 
-    final indices = Uint16List(_meshDivs * _meshDivs * 6);
-    var ptr = 0;
-    for (var row = 0; row < _meshDivs; row++) {
-      for (var col = 0; col < _meshDivs; col++) {
-        final i00 = row * stride + col;
-        final i10 = i00 + 1;
-        final i01 = i00 + stride;
-        final i11 = i01 + 1;
-        indices[ptr++] = i00;
-        indices[ptr++] = i10;
-        indices[ptr++] = i11;
-        indices[ptr++] = i00;
-        indices[ptr++] = i11;
-        indices[ptr++] = i01;
-      }
-    }
-
-    final vertices = ui.Vertices.raw(
-      ui.VertexMode.triangles,
-      positions,
-      textureCoordinates: texCoords,
-      indices: indices,
-    );
-    final shader = ui.ImageShader(
-      image,
-      TileMode.clamp,
-      TileMode.clamp,
-      _identityMatrix,
-    );
-    try {
-      final paint = Paint()
-        ..shader = shader
-        ..blendMode = _toCanvasBlendMode(theme.blendMode)
-        ..filterQuality = FilterQuality.medium
-        ..isAntiAlias = true;
-      canvas.drawVertices(vertices, BlendMode.srcOver, paint);
-    } finally {
-      vertices.dispose();
-      shader.dispose();
-    }
-
-    if (contours.isNotEmpty) {
+    if (contours.isNotEmpty && fadeT > 0.01) {
       final contourPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..isAntiAlias = true;
+      final casingAlpha = (((theme.casingArgb >> 24) & 0xFF) / 255.0) * fadeT;
       final casingPaint = theme.contourCasing
           ? (Paint()
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round
             ..isAntiAlias = true
-            ..color = Color(theme.casingArgb))
+            ..color = Color(theme.casingArgb).withValues(alpha: casingAlpha))
           : null;
 
       for (final layer in contours) {
@@ -167,7 +122,8 @@ class VhfPropagationOverlayPainter extends CustomPainter {
         }
         contourPaint
           ..strokeWidth = style.strokeWidth
-          ..color = Color(style.strokeArgb).withValues(alpha: style.strokeAlpha);
+          ..color = Color(style.strokeArgb)
+              .withValues(alpha: style.strokeAlpha * fadeT);
         canvas.drawPath(path, contourPaint);
       }
     }
@@ -225,10 +181,92 @@ class VhfPropagationOverlayPainter extends CustomPainter {
     return curPhase;
   }
 
+  void _drawCoverageMesh(
+    Canvas canvas,
+    MapTransform transform,
+    ui.Image img,
+    GeoBounds b,
+    double opacityFactor,
+  ) {
+    if (opacityFactor <= 0.001) return;
+    final stride = _meshDivs + 1;
+    final vertCount = stride * stride;
+    final positions = Float32List(vertCount * 2);
+    final texCoords = Float32List(vertCount * 2);
+    final imgW = img.width.toDouble();
+    final imgH = img.height.toDouble();
+
+    for (var row = 0; row <= _meshDivs; row++) {
+      final v = row / _meshDivs;
+      final lat = b.north - v * b.latSpan;
+      final ty = v * imgH;
+      for (var col = 0; col <= _meshDivs; col++) {
+        final u = col / _meshDivs;
+        final lng = b.west + u * b.lngSpan;
+        final pt = transform.latLngToScreen(lat, lng);
+        final idx = (row * stride + col) * 2;
+        positions[idx] = pt.dx;
+        positions[idx + 1] = pt.dy;
+        texCoords[idx] = u * imgW;
+        texCoords[idx + 1] = ty;
+      }
+    }
+
+    final indices = Uint16List(_meshDivs * _meshDivs * 6);
+    var ptr = 0;
+    for (var row = 0; row < _meshDivs; row++) {
+      for (var col = 0; col < _meshDivs; col++) {
+        final i00 = row * stride + col;
+        final i10 = i00 + 1;
+        final i01 = i00 + stride;
+        final i11 = i01 + 1;
+        indices[ptr++] = i00;
+        indices[ptr++] = i10;
+        indices[ptr++] = i11;
+        indices[ptr++] = i00;
+        indices[ptr++] = i11;
+        indices[ptr++] = i01;
+      }
+    }
+
+    final vertices = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      positions,
+      textureCoordinates: texCoords,
+      indices: indices,
+    );
+    final shader = ui.ImageShader(
+      img,
+      TileMode.clamp,
+      TileMode.clamp,
+      _identityMatrix,
+    );
+    try {
+      final paint = Paint()
+        ..shader = shader
+        ..blendMode = _toCanvasBlendMode(theme.blendMode)
+        ..filterQuality = FilterQuality.medium
+        ..isAntiAlias = true;
+      if (opacityFactor < 0.999) {
+        paint.colorFilter = ColorFilter.mode(
+          Colors.white.withValues(alpha: opacityFactor),
+          BlendMode.modulate,
+        );
+      }
+      canvas.drawVertices(vertices, BlendMode.srcOver, paint);
+    } finally {
+      vertices.dispose();
+      shader.dispose();
+    }
+  }
+
   @override
   bool shouldRepaint(covariant VhfPropagationOverlayPainter old) =>
       !identical(old.image, image) ||
       old.bounds != bounds ||
+      !identical(old.previousImage, previousImage) ||
+      old.previousBounds != previousBounds ||
+      !identical(old.fadeAnimation, fadeAnimation) ||
       !identical(old.contours, contours) ||
       old.theme.id != theme.id ||
       old.mapType != mapType ||

@@ -472,11 +472,22 @@ class _PropagationConfigSheetState extends State<PropagationConfigSheet> {
                           16,
                           20 + bottomInset,
                         ),
-                        child: switch (_activeTab) {
-                          0 => _buildBasicTab(s, cfg, rf),
-                          1 => _buildStationTab(s, cfg, rf),
-                          _ => _buildAdvancedTab(s, cfg),
-                        },
+                        child: AnimatedSwitcher(
+                          duration: (C.perfMode ||
+                                  MediaQuery.disableAnimationsOf(context))
+                              ? Duration.zero
+                              : const Duration(milliseconds: 120),
+                          switchInCurve: Curves.easeOut,
+                          switchOutCurve: Curves.easeIn,
+                          child: KeyedSubtree(
+                            key: ValueKey(_activeTab),
+                            child: switch (_activeTab) {
+                              0 => _buildBasicTab(s, cfg, rf),
+                              1 => _buildStationTab(s, cfg, rf),
+                              _ => _buildAdvancedTab(s, cfg),
+                            },
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -906,6 +917,12 @@ class _TabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dur = (C.perfMode || MediaQuery.disableAnimationsOf(context))
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+    final alignX = labels.length <= 1
+        ? 0.0
+        : -1.0 + 2.0 * activeIndex / (labels.length - 1);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -913,31 +930,52 @@ class _TabBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: C.border),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onSelected(i),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 34),
-                  alignment: Alignment.center,
+          Positioned.fill(
+            child: AnimatedAlign(
+              alignment: Alignment(alignX, 0.0),
+              duration: dur,
+              curve: Curves.easeOutCubic,
+              child: FractionallySizedBox(
+                widthFactor: 1.0 / labels.length,
+                heightFactor: 1.0,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: activeIndex == i ? C.blue : Colors.transparent,
+                    color: C.blue,
                     borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: ts(
-                      12,
-                      w: activeIndex == i ? FontWeight.w700 : FontWeight.w500,
-                      c: activeIndex == i ? C.white : C.ink,
-                    ),
                   ),
                 ),
               ),
             ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => onSelected(i),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 34),
+                      alignment: Alignment.center,
+                      child: AnimatedDefaultTextStyle(
+                        duration: dur,
+                        curve: Curves.easeOut,
+                        style: ts(
+                          12,
+                          w: activeIndex == i
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          c: activeIndex == i ? C.white : C.ink,
+                        ),
+                        child: Text(labels[i]),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -959,10 +997,15 @@ class _ChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dur = (C.perfMode || MediaQuery.disableAnimationsOf(context))
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AnimatedContainer(
+        duration: dur,
+        curve: Curves.easeOut,
         constraints: const BoxConstraints(minHeight: 36),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         alignment: center ? Alignment.center : null,
