@@ -1134,7 +1134,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
           color: C.bgSoft.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: CustomPaint(painter: _TrackPainter(s.track, s.color)),
+        child: CustomPaint(painter: _TrackPainter(s.track, s.color, s.trackRev)),
       ),
     );
   }
@@ -2223,7 +2223,8 @@ class _StationDetailViewState extends State<_StationDetailView> {
 class _TrackPainter extends CustomPainter {
   final List<TrackPt> pts;
   final Color color;
-  _TrackPainter(this.pts, this.color);
+  final int rev;
+  _TrackPainter(this.pts, this.color, this.rev);
   @override
   void paint(Canvas canvas, Size size) {
     if (pts.length < 2) return;
@@ -2270,7 +2271,8 @@ class _TrackPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TrackPainter old) => old.pts != pts;
+  bool shouldRepaint(covariant _TrackPainter old) =>
+      old.rev != rev || old.pts != pts || old.color != color;
 }
 
 class _TrendPt {

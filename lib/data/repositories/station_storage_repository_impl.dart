@@ -23,6 +23,9 @@ class StationStorageRepositoryImpl implements StationStorageRepository {
   void enqueueDelete(String call) => _dao.enqueueDelete(call);
 
   @override
+  void enqueueDeletes(Iterable<String> calls) => _dao.enqueueDeletes(calls);
+
+  @override
   Future<void> replaceAll(List<Station> stations) => _dao.replaceAll(stations);
 
   @override

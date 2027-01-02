@@ -11,6 +11,8 @@ abstract class StationDao {
 
   void enqueueDelete(String call);
 
+  void enqueueDeletes(Iterable<String> calls);
+
   Future<void> replaceAll(List<Station> stations);
 
   Future<void> flush();

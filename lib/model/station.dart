@@ -33,6 +33,8 @@ class Station {
 
   String? heardVia;
   List<TelemetryPt> telemetry;
+  int trackRev = 0;
+  int telemetryRev = 0;
 
   Station({
     required this.call,
@@ -60,6 +62,49 @@ class Station {
     this.remote = false,
     this.heardVia,
   });
+
+  void appendTrack(TrackPt pt, int maxPts) {
+    if (track.isEmpty) {
+      track = <TrackPt>[pt];
+    } else {
+      track.add(pt);
+      if (track.length > maxPts) {
+        track.removeRange(0, track.length - maxPts);
+      }
+    }
+    trackRev++;
+  }
+
+  void insertTrackAt(int index, TrackPt pt, int maxPts) {
+    if (track.isEmpty) {
+      if (index != 0) throw RangeError.range(index, 0, 0, 'index');
+      track = <TrackPt>[pt];
+    } else {
+      track.insert(index, pt);
+      if (track.length > maxPts) {
+        track.removeRange(0, track.length - maxPts);
+      }
+    }
+    trackRev++;
+  }
+
+  void trimTrack(int maxPts) {
+    if (track.length <= maxPts) return;
+    track.removeRange(0, track.length - maxPts);
+    trackRev++;
+  }
+
+  void appendTelemetry(TelemetryPt pt, int maxPts) {
+    if (telemetry.isEmpty) {
+      telemetry = <TelemetryPt>[pt];
+    } else {
+      telemetry.add(pt);
+      if (telemetry.length > maxPts) {
+        telemetry.removeRange(0, telemetry.length - maxPts);
+      }
+    }
+    telemetryRev++;
+  }
 
   String get lastSeen {
     final d = DateTime.now().difference(lastHeard);

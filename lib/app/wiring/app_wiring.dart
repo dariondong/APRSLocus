@@ -2026,12 +2026,10 @@ class AppWiring {
       s.lat += (math.Random().nextDouble() - 0.5) * 0.004;
       s.lng += (math.Random().nextDouble() - 0.5) * 0.004;
       s.lastHeard = DateTime.now();
-      s.track = [...s.track, TrackPt(s.lat, s.lng, DateTime.now())];
-      if (s.track.length > stationCoordinator.maxTrackPts) {
-        s.track = s.track.sublist(
-          s.track.length - stationCoordinator.maxTrackPts,
-        );
-      }
+      s.appendTrack(
+        TrackPt(s.lat, s.lng, s.lastHeard),
+        stationCoordinator.maxTrackPts,
+      );
     }
     stationCoordinator.bumpStationsVersion();
     signals.notify();

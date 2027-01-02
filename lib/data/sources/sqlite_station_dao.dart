@@ -109,6 +109,8 @@ class SqliteStationDao implements StationDao {
       onConfigure: (db) async {
         await db.rawQuery('PRAGMA journal_mode = WAL');
         await db.rawQuery('PRAGMA synchronous = NORMAL');
+        await db.rawQuery('PRAGMA cache_size = -16384');
+        await db.rawQuery('PRAGMA wal_autocheckpoint = 4000');
       },
       onCreate: (db, _) async {
         await db.execute('''
@@ -235,6 +237,24 @@ CREATE TABLE stations(
   }
 
   @override
+  void enqueueDeletes(Iterable<String> calls) {
+    if (_db == null || _closing != null) return;
+    var added = false;
+    for (final call in calls) {
+      _pendingUpserts.remove(call);
+      _pendingDeletes.add(call);
+      added = true;
+    }
+    if (!added) return;
+    _scheduleFlushTimer();
+    if (_pendingUpserts.length + _pendingDeletes.length >= flushBatchSize) {
+      unawaited(flush().catchError((Object e) {
+        lastError = '$e';
+      }));
+    }
+  }
+
+  @override
   Future<void> flush() {
     if (_db == null || _closing != null) {
       _flushTimer?.cancel();
@@ -256,8 +276,21 @@ CREATE TABLE stations(
     _pendingUpserts.clear();
     _pendingDeletes.clear();
     final batch = db.batch();
-    for (final call in deletes) {
-      batch.delete('stations', where: 'call = ?', whereArgs: [call]);
+    if (deletes.isNotEmpty) {
+      final deleteList = deletes.toList(growable: false);
+      const chunkSize = 500;
+      for (var i = 0; i < deleteList.length; i += chunkSize) {
+        final end = i + chunkSize < deleteList.length
+            ? i + chunkSize
+            : deleteList.length;
+        final chunk = deleteList.sublist(i, end);
+        final placeholders = List<String>.filled(chunk.length, '?').join(',');
+        batch.delete(
+          'stations',
+          where: 'call IN ($placeholders)',
+          whereArgs: chunk,
+        );
+      }
     }
     for (final row in upserts.values) {
       batch.insert('stations', row, conflictAlgorithm: ConflictAlgorithm.replace);
