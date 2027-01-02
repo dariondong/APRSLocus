@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import '../../../model/station.dart';
 import '../../../utils/map_math.dart';
 import '../../presentation/station_presentation.dart';
+import '../../../model/aprs_symbol_meta.dart';
 import '../../theme/symbol_images.dart';
 import '../../theme/theme.dart';
 import 'map_viewport.dart';
@@ -318,6 +319,8 @@ class StationMarkerPainter extends CustomPainter {
       if (isSatellite) _labelBorder.color = satBorder;
     }
 
+    final ui.Image? atlas = AprsSymbolImages.atlas();
+
     for (final p in placed) {
       final s = p.station;
       final status = s.effectiveStatusAt(now);
@@ -336,25 +339,28 @@ class StationMarkerPainter extends CustomPainter {
         canvas.drawCircle(Offset.zero, radius, _pulsePaint);
       }
 
-      final ui.Image? img = AprsSymbolImages.get(s.symbolTable, s.symbol);
-      if (img != null) {
-        final src = Rect.fromLTWH(
-          0,
-          0,
-          img.width.toDouble(),
-          img.height.toDouble(),
-        );
+      final table = s.symbolTable.isEmpty ? '/' : s.symbolTable;
+      final base = AprsSym.baseSlot(table, s.symbol);
+      if (atlas != null && base >= 0) {
+        final overlay = AprsSym.overlaySlot(table);
         final dst = Rect.fromCenter(
           center: Offset.zero,
           width: iconSize,
           height: iconSize,
         );
         if (isSatellite) {
-          canvas.drawImageRect(img, src, dst, _haloPaint);
+          canvas.drawImageRect(
+            atlas,
+            AprsSymbolImages.srcRect(base),
+            dst,
+            _haloPaint,
+          );
         }
-        canvas.drawImageRect(
-          img,
-          src,
+        AprsSymbolImages.draw(
+          canvas,
+          atlas,
+          base,
+          overlay,
           dst,
           offline ? _grayPaint : _iconPaint,
         );

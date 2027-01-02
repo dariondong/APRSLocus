@@ -1649,11 +1649,10 @@ void main() {
     expect(K10AprsSymbols.at(-1), isNull);
     expect(K10AprsSymbols.at(148), isNull);
     expect(K10AprsSymbols.at(255), isNull);
+    expect((await rootBundle.load(AprsSym.atlasAsset)).lengthInBytes, greaterThan(0));
     for (final (code, _) in entries) {
       expect(code, hasLength(2));
-      final asset = AprsSym.iconAsset(code[0], code[1]);
-      expect(asset, isNotNull);
-      expect((await rootBundle.load(asset!)).lengthInBytes, greaterThan(0));
+      expect(AprsSym.baseSlot(code[0], code[1]), greaterThanOrEqualTo(0));
     }
   });
 
