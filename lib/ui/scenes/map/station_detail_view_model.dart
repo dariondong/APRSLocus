@@ -22,6 +22,8 @@ class StationDetailState {
   final double? myLat;
   final double? myLng;
   final int trendRangeSec;
+  final int trackRev;
+  final int telemetryRev;
 
   const StationDetailState({
     required this.station,
@@ -36,6 +38,8 @@ class StationDetailState {
     this.myLat,
     this.myLng,
     this.trendRangeSec = 1800,
+    this.trackRev = 0,
+    this.telemetryRev = 0,
   });
 
   SatQso? get satInfo => SatQso.decode(station.comment);
@@ -65,7 +69,9 @@ class StationDetailState {
           other.hasMyStation == hasMyStation &&
           other.myLat == myLat &&
           other.myLng == myLng &&
-          other.trendRangeSec == trendRangeSec;
+          other.trendRangeSec == trendRangeSec &&
+          other.trackRev == trackRev &&
+          other.telemetryRev == telemetryRev;
 
   @override
   int get hashCode => Object.hash(
@@ -81,6 +87,8 @@ class StationDetailState {
         myLat,
         myLng,
         trendRangeSec,
+        trackRev,
+        telemetryRev,
       );
 }
 
@@ -88,7 +96,14 @@ class StationDetailViewModel extends ViewModel<StationDetailState> {
   StationDetailViewModel({
     required this._repo,
     required Station station,
-  }) : super(StationDetailState(station: station, favorite: station.favorite)) {
+  }) : super(
+          StationDetailState(
+            station: station,
+            favorite: station.favorite,
+            trackRev: station.trackRev,
+            telemetryRev: station.telemetryRev,
+          ),
+        ) {
     _repo.addListener(_sync);
     _sync();
   }
@@ -122,6 +137,8 @@ class StationDetailViewModel extends ViewModel<StationDetailState> {
       myLat: _repo.myLat,
       myLng: _repo.myLng,
       trendRangeSec: _trendRangeSec,
+      trackRev: s.trackRev,
+      telemetryRev: s.telemetryRev,
     );
     if (next == state) return;
     state = next;

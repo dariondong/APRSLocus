@@ -798,6 +798,7 @@ class _MapPageViewState extends State<_MapPageView>
                     size: size,
                     painter: _TrackOverlayPainter(
                       points: _st.myTrack,
+                      rev: 0,
                       color: C.blue,
                       viewport: _viewport,
                       mapType: _currentMapType,
@@ -830,6 +831,7 @@ class _MapPageViewState extends State<_MapPageView>
                     size: size,
                     painter: _TrackOverlayPainter(
                       points: _selected!.track,
+                      rev: _selected!.trackRev,
                       color: _selected!.color,
                       viewport: _viewport,
                       mapType: _currentMapType,
@@ -3709,12 +3711,14 @@ class _BeaconMarkPainter extends CustomPainter {
 
 class _TrackOverlayPainter extends CustomPainter {
   final List<TrackPt> points;
+  final int rev;
   final Color color;
   final MapViewportController viewport;
   final MapType mapType;
 
   _TrackOverlayPainter({
     required this.points,
+    required this.rev,
     required this.color,
     required this.viewport,
     required this.mapType,
@@ -3768,6 +3772,7 @@ class _TrackOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TrackOverlayPainter old) =>
+      old.rev != rev ||
       old.points != points ||
       old.color != color ||
       old.viewport != viewport ||

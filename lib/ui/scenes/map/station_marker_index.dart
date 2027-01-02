@@ -58,7 +58,6 @@ class StationMarkerIndex {
   List<Station>? _source;
   MapType? _mapType;
   List<ProjectedStation> _ordered = const [];
-  final Map<String, ProjectedStation> _byCall = {};
   final Map<String, int> _orderedIdxByCall = {};
   final Map<int, List<int>> _cells = {};
 
@@ -68,13 +67,11 @@ class StationMarkerIndex {
       ((gx & 0x3FFFFFF) << 26) | (gy & 0x3FFFFFF);
 
   void _rebuildSpatialIndex() {
-    _byCall.clear();
     _orderedIdxByCall.clear();
     _cells.clear();
     final wrap = _mapType != null && !isBaiduMapType(_mapType!);
     for (var i = 0; i < _ordered.length; i++) {
       final ps = _ordered[i];
-      _byCall[ps.station.call] = ps;
       _orderedIdxByCall.putIfAbsent(ps.station.call, () => i);
       if (!ps.wx0.isFinite || !ps.wy0.isFinite) continue;
       final gx = ps.wx0.floor();
@@ -135,14 +132,14 @@ class StationMarkerIndex {
       }
       return;
     }
-    if (mapType != _mapType) {
-      _byCall.clear();
-    }
+    final reusePrev = mapType == _mapType;
+    final prevOrdered = _ordered;
     _source = stations;
     _mapType = mapType;
     final projected = <ProjectedStation>[];
     for (final s in stations) {
-      final prev = _byCall[s.call];
+      final prevIdx = reusePrev ? _orderedIdxByCall[s.call] : null;
+      final prev = prevIdx != null ? prevOrdered[prevIdx] : null;
       if (prev != null && prev.lat == s.lat && prev.lng == s.lng) {
         final heardMs = s.lastHeard.millisecondsSinceEpoch;
         if (identical(prev.station, s) &&

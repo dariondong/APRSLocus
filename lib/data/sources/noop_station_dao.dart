@@ -18,6 +18,9 @@ class NoopStationDao implements StationDao {
   void enqueueDelete(String call) {}
 
   @override
+  void enqueueDeletes(Iterable<String> calls) {}
+
+  @override
   Future<void> replaceAll(List<Station> stations) async {}
 
   @override

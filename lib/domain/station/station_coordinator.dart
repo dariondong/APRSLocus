@@ -295,7 +295,23 @@ class StationCoordinator
   );
   static final RegExp _hasLetter = RegExp(r'[A-Z]');
   static final RegExp _hasDigit = RegExp(r'\d');
+  static const int _callCacheCap = 4096;
+  static const int _matchCacheCap = 4096;
+  static const int _statusCacheCap = 2048;
   static final Map<String, bool> _callCache = {};
+
+  static void _putBounded<K, V>(Map<K, V> map, K key, V value, int cap) {
+    assert(cap > 0);
+    if (!map.containsKey(key) && map.length >= cap) {
+      map.remove(map.keys.first);
+    }
+    map[key] = value;
+  }
+
+  void _removeStationCaches(String call) {
+    _pendingFmo.remove(call);
+    _apStatusCache.remove(call);
+  }
 
   static bool isValidCallsign(String raw) {
     final key = raw.toUpperCase();
@@ -303,7 +319,7 @@ class StationCoordinator
     if (cached != null) return cached;
     final base = key.split('-').first.trim();
     if (base.isEmpty || base.length < 3 || base.length > 7) {
-      _callCache[key] = false;
+      _putBounded(_callCache, key, false, _callCacheCap);
       return false;
     }
     const bad = {
@@ -321,16 +337,16 @@ class StationCoordinator
     };
     for (final b in bad) {
       if (base.startsWith(b)) {
-        _callCache[key] = false;
+        _putBounded(_callCache, key, false, _callCacheCap);
         return false;
       }
     }
     if (!_callRe.hasMatch(base)) {
-      _callCache[key] = false;
+      _putBounded(_callCache, key, false, _callCacheCap);
       return false;
     }
     final ok = _hasLetter.hasMatch(base) && _hasDigit.hasMatch(base);
-    _callCache[key] = ok;
+    _putBounded(_callCache, key, ok, _callCacheCap);
     return ok;
   }
 
@@ -775,7 +791,7 @@ class StationCoordinator
       }
       if (ok) break;
     }
-    _matchCache[up] = ok;
+    _putBounded(_matchCache, up, ok, _matchCacheCap);
     return ok;
   }
 
@@ -895,9 +911,7 @@ class StationCoordinator
   void setMaxTrackPts(int n) {
     maxTrackPts = n < 20 ? 20 : n;
     for (final s in stations) {
-      if (s.track.length > maxTrackPts) {
-        s.track = s.track.sublist(s.track.length - maxTrackPts);
-      }
+      s.trimTrack(maxTrackPts);
     }
     _events.trimMyTrack(maxTrackPts);
     bumpStationsVersion();
@@ -924,6 +938,9 @@ class StationCoordinator
           for (var i = start; i < stations.length; i++) stations[i].call,
         ];
         stations.removeRange(start, stations.length);
+        for (final call in removed) {
+          _removeStationCaches(call);
+        }
         _persistDeleteNow(removed);
       } else if (!_useStationDb) {
         saveStations();
@@ -979,6 +996,9 @@ class StationCoordinator
     if (doomed.isEmpty) return 0;
     final calls = doomed.map((s) => s.call).toSet();
     stations.removeWhere((s) => calls.contains(s.call));
+    for (final call in calls) {
+      _removeStationCaches(call);
+    }
     bumpStationsVersion();
     _persistDeleteNow(calls);
     _changed();
@@ -1102,10 +1122,7 @@ class StationCoordinator
             (s.track.isEmpty ||
                 haversine(s.track.last.lat, s.track.last.lng, r.lat, r.lng) >
                     0.02)) {
-          s.track = [...s.track, TrackPt(r.lat, r.lng, r.lastSeen)];
-          if (s.track.length > maxTrackPts) {
-            s.track = s.track.sublist(s.track.length - maxTrackPts);
-          }
+          s.appendTrack(TrackPt(r.lat, r.lng, r.lastSeen), maxTrackPts);
         }
         if (moved || wasOffline) bumpStationsVersion();
         if (_useStationDb) _stationStorage!.enqueueUpsert(s);
@@ -1201,9 +1218,7 @@ class StationCoordinator
 
   void _persistDeleteNow(Iterable<String> calls) {
     if (_useStationDb) {
-      for (final call in calls) {
-        _stationStorage!.enqueueDelete(call);
-      }
+      _stationStorage!.enqueueDeletes(calls);
     } else {
       saveStations();
     }
@@ -1492,6 +1507,8 @@ class StationCoordinator
 
   void clearStations() {
     stations.clear();
+    _pendingFmo.clear();
+    _apStatusCache.clear();
     bumpStationsVersion();
     if (_useStationDb) {
       unawaited(_stationStorage!.clear());
@@ -1803,7 +1820,7 @@ class StationCoordinator
 
   void _applyApStatus(String call, Map<String, String> info,
       {int? stationIndex}) {
-    _apStatusCache[call] = info;
+    _putBounded(_apStatusCache, call, info, _statusCacheCap);
     final idx = stationIndex ?? stations.indexOfCall(call);
     if (idx >= 0) {
       stations[idx].aprslocus = {...?stations[idx].aprslocus, ...info};
@@ -1814,7 +1831,7 @@ class StationCoordinator
   bool _applyFmoStatus(String call, Map<String, String> info) {
     final idx = stations.indexOfCall(call);
     if (idx < 0) {
-      _pendingFmo[call] = info;
+      _putBounded(_pendingFmo, call, info, _statusCacheCap);
       return false;
     }
     final s = stations[idx];
@@ -1963,17 +1980,13 @@ class StationCoordinator
       }
       if (s.track.isEmpty ||
           haversine(s.track.last.lat, s.track.last.lng, p.lat, p.lng) > 0.02) {
-        s.track = [...s.track, TrackPt(p.lat, p.lng, positionTime)];
-        if (s.track.length > maxTrackPts) {
-          s.track = s.track.sublist(s.track.length - maxTrackPts);
-        }
+        s.appendTrack(TrackPt(p.lat, p.lng, positionTime), maxTrackPts);
       }
-      s.telemetry = [
-        ...s.telemetry,
-        TelemetryPt(positionTime, speed: p.speed, alt: p.alt),
-      ];
-      if (s.telemetry.length > 200) {
-        s.telemetry = s.telemetry.sublist(s.telemetry.length - 200);
+      if (p.speed != null || p.alt != null) {
+        s.appendTelemetry(
+          TelemetryPt(positionTime, speed: p.speed, alt: p.alt),
+          200,
+        );
       }
       stations[idx] = s;
       if (moved ||
@@ -1988,23 +2001,35 @@ class StationCoordinator
       _persistUpsert(s);
     } else {
       if (stations.length >= maxStations) {
-        var victim = -1;
-        for (var i = 0; i < stations.length; i++) {
-          final s = stations[i];
+        final evictable = <Station>[];
+        Station? oldest;
+        for (final s in stations) {
           if (s.favorite || s.manual) continue;
-          if (victim < 0 ||
-              s.lastHeard.isBefore(stations[victim].lastHeard)) {
-            victim = i;
+          evictable.add(s);
+          if (oldest == null || s.lastHeard.isBefore(oldest.lastHeard)) {
+            oldest = s;
           }
         }
         if (heardAt != null &&
-            (victim < 0 || !heardAt.isAfter(stations[victim].lastHeard))) {
+            (oldest == null || !heardAt.isAfter(oldest.lastHeard))) {
           return (bumpedVersion: false, notifyRx: false, saveNeeded: false);
         }
-        if (victim >= 0) {
-          final evictedCall = stations[victim].call;
-          stations.removeAt(victim);
-          if (_useStationDb) _stationStorage!.enqueueDelete(evictedCall);
+        if (evictable.isNotEmpty) {
+          final maxEvict =
+              (maxStations * 0.05).floor().clamp(1, evictable.length);
+          evictable.sort((a, b) => a.lastHeard.compareTo(b.lastHeard));
+          final doomed = <String>{};
+          for (var i = 0; i < maxEvict; i++) {
+            if (heardAt != null && !evictable[i].lastHeard.isBefore(heardAt)) {
+              break;
+            }
+            doomed.add(evictable[i].call);
+          }
+          stations.removeWhere((s) => doomed.contains(s.call));
+          for (final evictedCall in doomed) {
+            _removeStationCaches(evictedCall);
+          }
+          if (_useStationDb) _stationStorage!.enqueueDeletes(doomed);
         }
       }
       bumped = true;
@@ -2021,7 +2046,11 @@ class StationCoordinator
         lastHeard: positionTime,
         status: St.online,
         track: [TrackPt(p.lat, p.lng, positionTime)],
-        telemetry: [TelemetryPt(positionTime, speed: p.speed, alt: p.alt)],
+        telemetry: (p.speed != null || p.alt != null)
+            ? <TelemetryPt>[
+                TelemetryPt(positionTime, speed: p.speed, alt: p.alt),
+              ]
+            : const [],
         fmo: fmoInfo,
         aprslocus: apInfo,
         path: path,
@@ -2055,10 +2084,7 @@ class StationCoordinator
         (point.lng - p.lng).abs() < 1e-6)) {
       return false;
     }
-    final merged = [...track]..insert(index, TrackPt(p.lat, p.lng, time));
-    station.track = merged.length > maxTrackPts
-        ? merged.sublist(merged.length - maxTrackPts)
-        : merged;
+    station.insertTrackAt(index, TrackPt(p.lat, p.lng, time), maxTrackPts);
     return true;
   }
 
@@ -2077,13 +2103,14 @@ class StationCoordinator
         (expiry == null || now.isBefore(expiry))) {
       return _statusSigCache;
     }
+    final windowDur = Duration(seconds: window);
     var h = 0;
     DateTime? nextExpiry;
     for (final s in stations) {
-      final st = s.effectiveStatus;
+      final st = s.effectiveStatusAt(now);
       h = h * 31 + st.index;
       if (st != St.offline) {
-        final exp = s.lastHeard.add(Duration(seconds: window));
+        final exp = s.lastHeard.add(windowDur);
         if (nextExpiry == null || exp.isBefore(nextExpiry)) nextExpiry = exp;
       }
     }
@@ -2113,9 +2140,10 @@ class StationCoordinator
   void _refreshStats() {
     if (_statVersion == stationsVersion) return;
     _statVersion = stationsVersion;
+    final now = _clock.now();
     var o = 0, m = 0, s = 0;
     for (final x in stations) {
-      switch (x.effectiveStatus) {
+      switch (x.effectiveStatusAt(now)) {
         case St.moving:
           m++;
           o++;
