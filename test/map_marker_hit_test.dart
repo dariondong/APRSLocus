@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:ui' show Offset, Size;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/model/station.dart';
+import 'package:aprslocus/ui/theme/symbol_images.dart';
 import 'package:aprslocus/ui/scenes/map/map_viewport.dart';
 import 'package:aprslocus/ui/scenes/map/station_marker_index.dart';
 import 'package:aprslocus/ui/scenes/map/station_marker_layer.dart';
@@ -254,4 +257,21 @@ void main() {
       viewport.dispose();
     },
   );
+
+  test('AprsSymbolImages decodes aprs_syms.webp atlas', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final ready = Completer<void>();
+    final initial = AprsSymbolImages.atlas(
+      onReady: () {
+        if (!ready.isCompleted) ready.complete();
+      },
+    );
+    if (initial == null) {
+      await ready.future.timeout(const Duration(seconds: 5));
+    }
+    final atlas = AprsSymbolImages.peekAtlas();
+    expect(atlas, isNotNull);
+    expect(atlas!.width, AprsSym.atlasWidth);
+    expect(atlas.height, AprsSym.atlasHeight);
+  });
 }

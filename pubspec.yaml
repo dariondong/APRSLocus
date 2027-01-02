@@ -61,7 +61,7 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/aprs_syms/
+    - assets/aprs_syms_atlas/aprs_syms.webp
     - assets/aprs_device/
     - assets/osl.png
     - assets/about_hero.jpg

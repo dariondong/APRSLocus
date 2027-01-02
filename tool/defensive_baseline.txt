@@ -62,7 +62,7 @@ lib/app/services/cloud_sync_service.dart|2|空 catch 吞异常
 lib/domain/system/update_service.dart|1|空 catch 吞异常
 lib/domain/theme/theme_controller.dart|3|空 catch 吞异常
 lib/model/agent.dart|1|空 catch 吞异常
-lib/ui/scenes/home/honor_wall_page.dart|2|空 catch 吞异常
+lib/ui/scenes/home/honor_wall_page.dart|1|空 catch 吞异常
 lib/ui/scenes/home/honor_widgets.dart|1|空 catch 吞异常
 lib/ui/scenes/map/map_page.dart|2|空 catch 吞异常
 lib/ui/scenes/map/tile_map.dart|2|空 catch 吞异常

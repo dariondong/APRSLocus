@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../theme/theme.dart';
 
 import 'honor_widgets.dart';
-import '../../../model/aprs_symbol_meta.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
 import '../../../data/sources/achievements_store.dart';
@@ -182,27 +181,22 @@ class HonorWallPage extends StatelessWidget {
   Widget _userAvatar() {
     final sym = symbol ?? '>';
     final table = symbolTable ?? '/';
-    Widget? img;
-    try {
-      final asset = AprsSym.iconAsset(table, sym);
-      if (asset != null) {
-        img = Image.asset(asset,
-            width: 40, height: 40, fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(Icons.place_rounded,
-                size: 24, color: C.ink));
-      }
-    } catch (_) {}
-    if (img == null) {
-      final base = call.contains('-') ? call.substring(0, call.indexOf('-')) : call;
-      return Text(base[0],
-          style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: C.ink,
-              fontFamily: 'monospace',
-              fontFamilyFallback: kCjkFallback));
-    }
-    return img;
+    final base = call.contains('-') ? call.substring(0, call.indexOf('-')) : call;
+    return AprsSymbolImage(
+      sym,
+      table,
+      size: 40,
+      fallback: Text(
+        base[0],
+        style: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w900,
+          color: C.ink,
+          fontFamily: 'monospace',
+          fontFamilyFallback: kCjkFallback,
+        ),
+      ),
+    );
   }
 
   Widget _honorTile(

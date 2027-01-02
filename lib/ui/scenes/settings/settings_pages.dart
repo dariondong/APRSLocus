@@ -50,7 +50,6 @@ import 'package:provider/provider.dart';
 import '../../theme/theme.dart';
 
 import '../../../data/platform/desktop_metrics.dart';
-import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/coord_format.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/settings_widgets.dart';
@@ -1016,18 +1015,13 @@ class _StationSettingsPageState extends State<_StationSettingsView> {
   }
 
   Widget _symIcon(String sym, IconData fallback, {required bool active}) {
-    final png = AprsSym.iconAsset('/', sym);
     final color = active ? C.blue : C.slate;
-    if (png != null) {
-      return Image.asset(
-        png,
-        width: 28,
-        height: 28,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(fallback, color: color, size: 24),
-      );
-    }
-    return Icon(fallback, color: color, size: 24);
+    return AprsSymbolImage(
+      sym,
+      '/',
+      size: 28,
+      fallback: Icon(fallback, color: color, size: 24),
+    );
   }
 
   void _showAllSymbols() {
@@ -2375,20 +2369,12 @@ class _BeaconSettingsPageState extends State<_BeaconSettingsPageView> {
 
   Widget _symCharIcon(String symbol, {double size = 30}) {
     final sym = symbol.isNotEmpty ? symbol : st.mySymbol;
-    final png = AprsSym.iconAsset('/', sym);
     final Widget icon = Icon(
       aprsSymIcon(sym),
       size: size - 6,
       color: symbol.isEmpty ? C.slate : C.blue,
     );
-    if (png == null) return icon;
-    return Image.asset(
-      png,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => icon,
-    );
+    return AprsSymbolImage(sym, '/', size: size, fallback: icon);
   }
 
   Widget _smartTierArea() {

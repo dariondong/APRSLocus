@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../theme/theme.dart';
+import '../theme/symbol_images.dart';
 import 'app_surface.dart';
 import '../../model/station.dart';
 import '../../model/log_entry.dart';
@@ -421,25 +422,21 @@ class SymbolBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = station.color;
-    final png = AprsSym.iconAsset(station.symbolTable, station.symbol);
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(color: c.withValues(alpha: 0.2)),
       ),
-      child: png != null
-          ? Image.asset(
-              png,
-              width: size * 0.6,
-              height: size * 0.6,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) =>
-                  Icon(station.icon, color: c, size: size * 0.5),
-            )
-          : Icon(station.icon, color: c, size: size * 0.5),
+      child: AprsSymbolImage(
+        station.symbol,
+        station.symbolTable,
+        size: size * 0.6,
+        fallback: Icon(station.icon, color: c, size: size * 0.5),
+      ),
     );
   }
 }
@@ -1316,8 +1313,9 @@ class AprsSymbolImage extends StatelessWidget {
   final String symbolTable;
   final double size;
   final bool grayscale;
-
   final bool halo;
+  final Widget? fallback;
+
   const AprsSymbolImage(
     this.symbol,
     this.symbolTable, {
@@ -1325,6 +1323,7 @@ class AprsSymbolImage extends StatelessWidget {
     this.size = 20,
     this.grayscale = false,
     this.halo = false,
+    this.fallback,
   });
 
   static const List<double> _grayscale = <double>[
@@ -1337,49 +1336,93 @@ class AprsSymbolImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final table = symbolTable.isEmpty ? '/' : symbolTable;
-    final png = AprsSym.iconAsset(table, symbol);
-    final fallback = Icon(aprsSymIcon(symbol), size: size);
-    Widget child;
-    if (png == null) {
-      child = fallback;
-    } else {
-      child = Image.asset(
-        png,
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        cacheWidth: (size * 3).clamp(32, 128).round(),
-        errorBuilder: (_, _, _) => fallback,
-      );
+    final base = AprsSym.baseSlot(table, symbol);
+    if (base < 0) {
+      return fallback ?? Icon(aprsSymIcon(symbol), size: size);
     }
-    if (!grayscale) return _maybeHalo(child);
-    return _maybeHalo(ColorFiltered(
-      colorFilter: const ColorFilter.matrix(_grayscale),
-      child: child,
-    ));
-  }
-
-  Widget _maybeHalo(Widget child) {
-    if (!halo) return child;
-    final double r = (size * 0.14).clamp(1.2, 3.5).toDouble();
-    return Stack(
-      alignment: Alignment.center,
-      clipBehavior: Clip.none,
-      children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: r, sigmaY: r),
-          child: ColorFiltered(
-            colorFilter: const ColorFilter.mode(
-              Color(0xE6101418),
-              BlendMode.srcIn,
+    final overlay = AprsSym.overlaySlot(table);
+    return ListenableBuilder(
+      listenable: AprsSymbolImages.updates,
+      builder: (context, _) {
+        final atlas = AprsSymbolImages.atlas();
+        if (atlas == null) {
+          return SizedBox(width: size, height: size);
+        }
+        return SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _AprsSymbolAtlasPainter(
+              atlas: atlas,
+              baseSlot: base,
+              overlaySlot: overlay,
+              grayscale: grayscale,
+              halo: halo,
             ),
-            child: child,
           ),
-        ),
-        child,
-      ],
+        );
+      },
     );
   }
+}
+
+class _AprsSymbolAtlasPainter extends CustomPainter {
+  final ui.Image atlas;
+  final int baseSlot;
+  final int overlaySlot;
+  final bool grayscale;
+  final bool halo;
+
+  const _AprsSymbolAtlasPainter({
+    required this.atlas,
+    required this.baseSlot,
+    required this.overlaySlot,
+    required this.grayscale,
+    required this.halo,
+  });
+
+  static final Paint _normalPaint = Paint()
+    ..filterQuality = FilterQuality.medium;
+  static final Paint _grayPaint = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..colorFilter = const ColorFilter.matrix(AprsSymbolImage._grayscale);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dst = Offset.zero & size;
+    if (halo) {
+      final double r = (size.shortestSide * 0.14).clamp(1.2, 3.5).toDouble();
+      final haloPaint = Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = const ColorFilter.mode(
+          Color(0xE6101418),
+          BlendMode.srcIn,
+        )
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: r, sigmaY: r);
+      canvas.drawImageRect(
+        atlas,
+        AprsSymbolImages.srcRect(baseSlot),
+        dst,
+        haloPaint,
+      );
+    }
+    AprsSymbolImages.draw(
+      canvas,
+      atlas,
+      baseSlot,
+      overlaySlot,
+      dst,
+      grayscale ? _grayPaint : _normalPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AprsSymbolAtlasPainter old) =>
+      !identical(old.atlas, atlas) ||
+      old.baseSlot != baseSlot ||
+      old.overlaySlot != overlaySlot ||
+      old.grayscale != grayscale ||
+      old.halo != halo;
 }
 
 class PowerSaveHint extends StatelessWidget {

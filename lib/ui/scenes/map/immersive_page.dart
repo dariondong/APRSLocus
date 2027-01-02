@@ -17,6 +17,7 @@ import '../../../utils/coord_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../model/station.dart';
 import '../../../utils/geo.dart';
+import '../../../model/aprs_symbol_meta.dart';
 import '../../theme/symbol_images.dart';
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
@@ -827,12 +828,12 @@ class _ImmersivePainter extends CustomPainter {
 
   bool _symbol(Canvas canvas, Offset c, Station s, double size,
       {bool gray = false}) {
-    final img = AprsSymbolImages.get(
-      s.symbolTable,
-      s.symbol,
-      onReady: onIconReady,
-    );
-    if (img == null) return false;
+    final table = s.symbolTable.isEmpty ? '/' : s.symbolTable;
+    final base = AprsSym.baseSlot(table, s.symbol);
+    if (base < 0) return false;
+    final atlas = AprsSymbolImages.atlas(onReady: onIconReady);
+    if (atlas == null) return false;
+    final overlay = AprsSym.overlaySlot(table);
     canvas.save();
     canvas.translate(c.dx, c.dy);
     if (counterRot != 0) canvas.rotate(-counterRot);
@@ -842,9 +843,11 @@ class _ImmersivePainter extends CustomPainter {
       ..filterQuality = FilterQuality.medium
       ..colorFilter =
           gray ? const ColorFilter.matrix(_gray) : null;
-    canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+    AprsSymbolImages.draw(
+      canvas,
+      atlas,
+      base,
+      overlay,
       dst,
       paint,
     );

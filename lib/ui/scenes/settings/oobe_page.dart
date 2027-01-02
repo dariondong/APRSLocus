@@ -24,7 +24,6 @@ import '../../../domain/repositories/station_stats_repository.dart';
 import '../../../domain/repositories/system_ui_repository.dart';
 import '../../../domain/station/station_coordinator.dart';
 import '../../theme/theme.dart';
-import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/features.dart';
 import '../../../utils/ssid.dart';
 import '../../widgets/common_widgets.dart';
@@ -889,18 +888,13 @@ class _OobePageState extends State<_OobeView> {
   }
 
   Widget _symIcon(String sym, IconData fallback, {required bool active}) {
-    final png = AprsSym.iconAsset('/', sym);
     final color = active ? C.blue : C.slate;
-    if (png != null) {
-      return Image.asset(
-        png,
-        width: 30,
-        height: 30,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(fallback, color: color, size: 26),
-      );
-    }
-    return Icon(fallback, color: color, size: 26);
+    return AprsSymbolImage(
+      sym,
+      '/',
+      size: 30,
+      fallback: Icon(fallback, color: color, size: 26),
+    );
   }
 
   Widget _feature(IconData icon, String title, String desc) {
